@@ -1,0 +1,98 @@
+/**
+ * Tiny external store bridging game code (Pixi ticker, SDK callbacks, plain
+ * modules) and React. Keep per-frame simulation state inside the Pixi scene.
+ */
+import { useSyncExternalStore } from 'react';
+
+export type StolenSkillId =
+    | 'icicle_uppercut'
+    | 'spring_counter'
+    | 'thermal_dash'
+    | 'peppermint_slow';
+
+export type RunStatus = 'intro' | 'fighting' | 'boss_ko' | 'player_ko' | 'victory';
+
+export interface AppState {
+    phase: 'loading' | 'menu' | 'playing';
+    loadProgress: number;
+    paused: boolean;
+    muted: boolean;
+
+    // Boxing HUD state
+    bossIndex: number; // 0, 1, 2
+    bossName: string;
+    bossSubtitle: string;
+    bossHp: number;
+    bossMaxHp: number;
+    bossArmor: boolean;
+    bossPhase: 1 | 2;
+
+    playerHp: number;
+    playerMaxHp: number;
+    stamina: number; // integer pips 0..maxStamina
+    maxStamina: number;
+    exhausted: boolean;
+    frostMeter: number; // 0..100
+    combo: number;
+    score: number;
+    bestScore: number;
+    runTimeSec: number;
+    domainName: string;
+
+    unlockedSkills: StolenSkillId[];
+    runStatus: RunStatus;
+    bannerText: string;
+    newlyStolenSkill: string | null;
+}
+
+const listeners = new Set<() => void>();
+
+let state: AppState = {
+    phase: 'loading',
+    loadProgress: 0,
+    paused: false,
+    muted: false,
+
+    bossIndex: 0,
+    bossName: 'CHILLY CHAMP',
+    bossSubtitle: 'Snowman in Disguise',
+    bossHp: 100,
+    bossMaxHp: 100,
+    bossArmor: false,
+    bossPhase: 1,
+
+    playerHp: 100,
+    playerMaxHp: 100,
+    stamina: 5,
+    maxStamina: 5,
+    exhausted: false,
+    frostMeter: 0,
+    combo: 0,
+    score: 0,
+    bestScore: 0,
+    runTimeSec: 0,
+    domainName: 'ALPINE SNOWFIELD ARENA',
+
+    unlockedSkills: [],
+    runStatus: 'intro',
+    bannerText: '',
+    newlyStolenSkill: null,
+};
+
+export const store = {
+    get: (): AppState => state,
+    patch(partial: Partial<AppState>): void {
+        state = { ...state, ...partial };
+        for (const l of listeners) l();
+    },
+    subscribe(l: () => void): () => void {
+        listeners.add(l);
+        return () => listeners.delete(l);
+    },
+};
+
+export function useStore<T = AppState>(
+    selector: (s: AppState) => T = (s) => s as unknown as T
+): T {
+    return useSyncExternalStore(store.subscribe, () => selector(state));
+}

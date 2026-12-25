@@ -1,0 +1,13 @@
+{
+  "generationId": "ccd1fe88-4cc3-466b-8bd9-e060391b17c8",
+  "prompt": "Modify this exact Phase 1 crystalline ice empress valkyrie sprite by keeping her exact pose, slender silhouette, full-coverage faceted pale blue and cyan ice-crystal armor bodysuit, wide sweeping V-shaped horned crystalline visor helm covering her eyes, glowing bright magenta-pink diamond forehead gem, pointed frost-elf ears, pale icy-lavender chin and lips, raised glowing crystal boxing gauntlets, floating emerald-teal and cyan diamond ice shards, and ice-crystal boots strictly unchanged. Make ONLY these two edits: (1) HAIR: Change her hair to match her Phase 2 true form \u2014 long, voluminous, wavy flowing hair cascading down past her shoulders and hips with soft sweeping curls, colored silvery-white and pale icy periwinkle-blue (#cfe6eb, #afc2de, #98bfd7) through the roots and upper lengths, fading smoothly into soft misty seafoam-aqua and pale pastel cyan (#97dbe2, #74b7c8, #dbf5f6) at the flowing wavy ends. Replace the darker electric-blue hair tones while leaving the crystal armor, visor helm, magenta gem, and gauntlets intact. (2) TAIL: Add a slender, graceful icy-blue frost dragon tail (#5e93b6, #6cb6cb with crisp dark steel-blue/indigo outline #2e567d) lined along its top ridge with small jagged glowing pale-cyan ice crystal spikes (#afdee7, #dbf5f6), emerging from behind her hips/back and curling elegantly outward to the lower-right side beside her lower leg and boot, ending in a sharp pointed ice-crystal tail tip. Keep the entire character and curling tail well inside the frame with generous transparent margins on all four sides, crisp dark indigo pixel outline, transparent background, no floor, no text, no UI, no ground shadow.",
+  "model": "gemini-nano-banana-3",
+  "width": 250,
+  "height": 250,
+  "spriteCookAssetId": "3539aed3-df55-4f5f-92c6-e872f31e93d8",
+  "referenceFileKey": null,
+  "referenceImportAssetId": null,
+  "editFileKey": null,
+  "editImportAssetId": null,
+  "creditsUsed": null
+}

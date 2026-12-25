@@ -1,0 +1,16 @@
+{
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "relativePathToDistFolder": "dist",
+  "usesPreloader": false,
+  "fullscreenEnabled": true,
+  "maxDpr": 1.5,
+  "orientation": "landscape",
+  "keywords": [
+    "boxing",
+    "boss-rush",
+    "winter",
+    "action",
+    "arcade"
+  ],
+  "kitId": null
+}
