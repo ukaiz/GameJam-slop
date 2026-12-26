@@ -19,7 +19,7 @@ Always pick ONE primary skill per task. Do NOT load unrelated skills at the same
 2. **Whole 2D pixel art scene, dynamically lit WebGL2 backdrop, poster, or seamless loop (no sprite sheets):**
    -> Use `pixelcore`.
 3. **VFX & combat feel (snow bursts, explosions, hits, hitstop/freeze frames, pickups, weather, transitions):**
-   -> Use `pixelfx` (prefer direct JS code integration for web canvas, or export sprite sheets if needed).
+   -> Use **`rundot` first** to generate the base asset/VFX, then pass it to **`pixelfx`** (prefer direct JS code integration for web canvas, or export sprite sheets if needed). Only fall back to generating/coding VFX from scratch when `rundot` tokens/credits are exhausted.
 4. **Converting a reference image into a 2D pixel sprite, simple spine/bone animation, or dithering/palette rules:**
    -> Use `codixel`.
 
@@ -44,3 +44,16 @@ When a task combines two areas (e.g., player attack logic + snow explosion VFX),
   4. **Baron Peppermint** (`baron_peppermint`) — Frosted mint waterfall / midnight cocoa grotto (`pokemon` cascade shifted to teal-mint crystal water, dark indigo canopy, candy-striped lanterns).
   5. **Empress Glacier** (`empress_glacier`) — Glacial crystal citadel & aurora abyss (`ups` deep indigo-plum sky, crystal spires, twin frozen falls, glass ice floor) with a high-energy **Phase 2: True Form** lighting shift.
 - **Pre-deploy check:** Flip `DEV_TEST_FINAL_PHASE = true` back to `false` (or remove it) in `src/game/boxingScene.ts` before shipping.
+
+## 5. Iterative Visual Self-Review Loop (Mandatory for Ref-Based Tasks)
+When building animations, intros, VFX, or scenes based on a reference video/image:
+
+1. **Extract & Measure Ref:** Extract keyframes and build a contact sheet under `assets_raw/ref/` (never guess timing or camera angles).
+2. **Write Spec First:** Record exact timestamps, camera framing, character mapping, palette, and VFX beats in a dedicated spec file under `docs/` (e.g., `docs/baki-intro-spec.md`).
+3. **Implement & Register Safely:** Generate/build assets sequentially (respect `rundot` rate limits). Only register asset aliases in `src/assets/manifest.ts` **after** the PNG exists on disk.
+4. **Side-by-Side Self-Review:** Capture rendered output frames at the same timestamps as the ref contact sheet and score each criterion:
+   - **Composition & Camera:** framing, facing direction, character placement.
+   - **Timing & Cuts:** cut points, freeze frames, zoom beats.
+   - **Pixel Crispness & Palette:** clean pixel edges, consistent contrast/colors.
+   - **Motion & VFX:** speedlines, flashes, screen shake, text/banner placement.
+5. **Iterate with a Stop Condition:** Fix only the failing items and re-check. Stop when **all 4 criteria PASS**, or after **3–5 iterations** (if further fixes require spending more `rundot` credits, ask the user before generating more assets).

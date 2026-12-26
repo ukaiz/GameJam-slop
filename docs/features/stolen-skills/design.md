@@ -1,27 +1,28 @@
-# Stolen Skills
+# Stolen Skills (Signature Moves)
 
-**Status:** in progress · **Updated:** 2026-12-23 · [GDD](../../GDD.md)
+**Status:** in design · **Updated:** 2026-12-25 · [GDD](../../GDD.md)
 
-Defeating a boss steals their signature technique, turning the Frost Meter into tactical counter-tools for the next boss's gimmick. Serves the **Every Victory Changes How You Fight** pillar.
+Every boss **owns and uses** a signature move during combat. Defeating that boss lets the player **steal that exact technique**, converting the Frost Meter into tactical counter-play—not just raw damage. Serves the **Every Victory Changes How You Fight** pillar.
 
-## Rules
-1. Player builds `frostMeter` (`0..100`) by landing jabs (`+9`), crits (`+16`), and clean dodges (`+18`).
-2. **Icicle Uppercut** (unlocked after Boss 1, costs `40` Frost): shatters `bossArmor` if active (`35` dmg + `1.35s` stun) or deals `30` heavy dmg + `1.0s` stun.
-3. **Spring-Snap Counter** (unlocked after Boss 2, costs `45` Frost): grants `1.8s` auto-parry stance; any incoming boss strike is parried for `40` dmg + `1.25s` stun.
-4. Pressing `Space` smart-casts **Icicle Uppercut** if the boss has `bossArmor`, otherwise casts **Spring-Snap Counter** if ready.
+## VFX & Asset Pipeline Rule
+Generate base VFX/sprites via **`rundot` first** (current balance: `10,190 credits` as of `2026-12-25`), then pass into **`pixelfx`** for canvas integration. Only fall back to procedural/hand-coded VFX when `rundot` credits are exhausted.
 
-## Numbers
-| Name | Value | Unit | What to watch in playtests |
+## Boss Signature Moves ↔ Stolen Player Skills
+
+| Boss | Signature Move Used by Boss (Telegraph & Threat) | Stolen Skill (Player Cast) | Tactical Effect (Beyond Damage) |
 |---|---|---|---|
-| Starting Frost Meter | 25 | % | Lets player reach first skill after ~1–2 dodges |
-| Icicle Uppercut cost / dmg | 40 / 30–35 | % / dmg | Must be affordable before Boss 2 chips player down |
-| Spring-Snap Counter cost / duration | 45 / 1.8 | % / s | Window long enough to catch Queen Frostbite's flurry |
+| **1. Chilly Champ** (`chilly_champ`) | **Icicle Uppercut:** Frost pillar windup (`overhead_slam`); applies **Brittle/Chip pressure** if blocked instead of ducked. | **Icicle Uppercut** (`[1]`, `40` Frost) | **Shatters Ice Armor** instantly, forces `1.15s` stun (`open`), interrupts enemy windup. |
+| **2. Jack-in-the-Gift** (`jack_gift`) | **Spring-Snap Parry / Coil Guard:** Boss briefly coils behind a spring shield during idle/windup; careless jabs get **boing-deflected**. | **Spring-Snap Parry** (`[2]`, `45` Frost) | `0.85s` active parry stance; catching a boss strike **negates damage, stuns `1.25s`, and refunds Frost momentum**. |
+| **3. Coal-Crusher Yeti** (`coal_yeti`) | **Thermal Dash-Jab:** Furnace-fist rush (`left/right` combo); chains fast pressure after a missed dodge. | **Thermal Dash-Jab** (`[3]`, `35` Frost) | **Stun extender & stamina breather:** on an `open` boss, adds **`+0.45s` stun** and **refunds `+1` Stamina** so combos keep flowing. |
+| **4. Baron Peppermint** (`baron_peppermint`) | **Mint Freeze-Step:** Chills the ring air before a sweep (`flurry`), briefly slowing player jab recovery if un-dodged. | **Mint Freeze-Step** (`[4]`, `40` Frost) | `4.0s` arena chill: **slows boss windups by `40%`** and boosts player **CRIT damage by `+50%`** (`18` → `27`). |
 
-## Edge cases
-- Skills cannot be cast if `runStatus !== 'fighting'` or if the skill is not in `unlockedSkills`.
+## Core Rules
+1. Player builds `frostMeter` (`0..100`, starts at `25`) via jabs (`+3`), crits (`+14`), and clean dodges (`+18`).
+2. Skills cannot be cast if `runStatus !== 'fighting'` or if not in `unlockedSkills`.
+3. Pressing `Space` smart-casts in priority order: **Icicle Uppercut** (if armored) → **Thermal Dash-Jab** (if open) → **Spring-Snap Parry** → **Mint Freeze-Step** → **Icicle Uppercut**.
+4. **Boss Ownership Rule:** Before a player can steal any skill, the corresponding boss **must telegraph and execute** that signature attack pattern in its own fight so the "steal" feels earned and immediately readable.
 
-## Open questions
-- [ASSUMPTION] Boss 3 Empress Glacier is beatable even if Frost Meter is temporarily empty (dodges still build meter).
-
-## History
-- 2026-12-23: implemented in `src/game/boxingScene.ts`; documented in GDD v0.2.
+## Open Next Steps (Implementation)
+1. Wire boss-side signature behaviors in `src/game/bosses.ts` and `src/game/boxingScene.ts` (Jack's brief spring-coil guard deflect, Chilly's icy uppercut visual telegraph, Yeti's rush combo, Baron's frost-mist chill on hit).
+2. Generate base VFX sprites/effects via `rundot generate` → integrate via `pixelfx` (`src/game/pixelFxLayer.ts`).
+3. Verify keyboard + touch controls and rebuild (`npm run build`).

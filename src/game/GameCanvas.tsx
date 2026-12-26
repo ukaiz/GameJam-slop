@@ -12,6 +12,7 @@ import type { Application } from 'pixi.js';
 import { createPixiApp } from './pixiApp.ts';
 import { createStage, type Stage } from './stage.ts';
 import { createBoxingScene, type Scene } from './boxingScene.ts';
+import { createIntroScene } from './introScene.ts';
 import { store, useStore } from '../state/store.ts';
 
 export default function GameCanvas() {
@@ -34,8 +35,26 @@ export default function GameCanvas() {
             // Design-resolution stage: scenes position in design units, not
             // pixels, so layout is proportional on every device (stage.ts).
             stage = createStage(app);
-            // ADAPT: replace the demo scene with the real game scene.
-            scene = createBoxingScene(app, stage);
+            // Play exact-match Baki boss intro while introActive is true; otherwise jump straight to fight.
+            let unsubIntro: (() => void) | null = null;
+            const startFight = () => {
+                if (disposed) return;
+                unsubIntro?.();
+                unsubIntro = null;
+                try { scene?.destroy(); } catch { /* already destroyed */ }
+                scene = createBoxingScene(app, stage!);
+            };
+
+            if (store.get().introActive) {
+                unsubIntro = store.subscribe(() => {
+                    if (!store.get().introActive) startFight();
+                });
+                scene = createIntroScene(app, stage, () => {
+                    store.patch({ introActive: false });
+                });
+            } else {
+                scene = createBoxingScene(app, stage);
+            }
             // Respect a pause that landed while the canvas was initializing.
             if (store.get().paused) app.ticker.stop();
         })();

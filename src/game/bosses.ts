@@ -14,6 +14,7 @@ export interface BossAttackDef {
     counterWindowSec: number;
     bestAvoid: 'left' | 'right' | 'duck';
     label: string;
+    signature?: StolenSkillId;
 }
 
 export interface BossPhase2Def {
@@ -87,7 +88,8 @@ export const BOSSES: BossDef[] = [
                 damage: 24,
                 counterWindowSec: 0.8,
                 bestAvoid: 'duck',
-                label: 'SNOWBALL SLAM',
+                label: 'ICICLE UPPERCUT',
+                signature: 'icicle_uppercut',
             },
         ],
     },
@@ -128,7 +130,8 @@ export const BOSSES: BossDef[] = [
                 damage: 22,
                 counterWindowSec: 0.72,
                 bestAvoid: 'duck',
-                label: 'POP-OUT UPPERCUT',
+                label: 'SPRING-SNAP PARRY',
+                signature: 'spring_counter',
             },
         ],
     },
@@ -153,7 +156,8 @@ export const BOSSES: BossDef[] = [
                 damage: 20,
                 counterWindowSec: 0.55,
                 bestAvoid: 'right',
-                label: 'EMBER HAYMAKER L',
+                label: 'THERMAL DASH-JAB L',
+                signature: 'thermal_dash',
             },
             {
                 kind: 'right_hook',
@@ -161,7 +165,8 @@ export const BOSSES: BossDef[] = [
                 damage: 20,
                 counterWindowSec: 0.55,
                 bestAvoid: 'left',
-                label: 'EMBER HAYMAKER R',
+                label: 'THERMAL DASH-JAB R',
+                signature: 'thermal_dash',
             },
             {
                 kind: 'overhead_slam',
@@ -210,7 +215,8 @@ export const BOSSES: BossDef[] = [
                 damage: 24,
                 counterWindowSec: 0.72,
                 bestAvoid: 'duck',
-                label: 'CANDY CANE SWEEP',
+                label: 'MINT FREEZE-STEP',
+                signature: 'peppermint_slow',
             },
         ],
     },

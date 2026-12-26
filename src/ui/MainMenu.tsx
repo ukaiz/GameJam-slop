@@ -43,7 +43,7 @@ export default function MainMenu() {
                 </p>
                 <p>
                     <strong className="text-amber-300">PUNCH:</strong> J / K (or Z / X) &nbsp;|&nbsp;
-                    <strong className="text-amber-300">STOLEN SKILLS:</strong> 1 / 2 / SPACE
+                    <strong className="text-amber-300">STOLEN SKILLS:</strong> 1–4 / SPACE
                 </p>
                 {bestScore > 0 && (
                     <p className="pt-1 text-emerald-300 font-black">

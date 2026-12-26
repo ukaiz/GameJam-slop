@@ -9,7 +9,9 @@ declare module 'pixelfx' {
     export interface FxInstance {
         update(dt: number): void;
         draw(frame: PixelFrame, layer?: 'back' | 'front'): void;
-        done?: boolean;
+        stop?(): void;
+        done?(): boolean;
+        readonly t?: number;
     }
 
     export interface FxOptions {
@@ -19,9 +21,13 @@ declare module 'pixelfx' {
         angle?: number;
         seed?: number;
         palette?: string[];
+        upper?: string[];
         light?: number;
         loop?: boolean;
         speed?: number;
+        reach?: number;
+        height?: number;
+        count?: number;
     }
 
     export type FxModule = Record<string, unknown>;

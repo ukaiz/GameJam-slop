@@ -10,3 +10,8 @@ Thumbs.db
 coverage/
 rundot/docs/
 .rundot-docs/
+
+# Local backups & generated media
+backups/
+output/
+assets_raw/ref/video_frames/

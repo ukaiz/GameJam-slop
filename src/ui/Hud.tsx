@@ -11,6 +11,8 @@ export default function Hud() {
     const bossSubtitle = useStore((s) => s.bossSubtitle);
     const bossHp = useStore((s) => s.bossHp);
     const bossMaxHp = useStore((s) => s.bossMaxHp);
+    const bossEnergy = useStore((s) => s.bossEnergy);
+    const bossEnergySkill = useStore((s) => s.bossEnergySkill);
     const bossArmor = useStore((s) => s.bossArmor);
     const bossPhase = useStore((s) => s.bossPhase);
 
@@ -88,6 +90,23 @@ export default function Hud() {
                             style={{ width: `${bossPct}%` }}
                         />
                     </div>
+                    {/* Boss Energy Bar for Signature Skill */}
+                    <div className="mt-1.5 flex items-center justify-between text-[9px] font-black tracking-wider uppercase">
+                        <span className={bossEnergy >= 95 ? 'text-amber-200 animate-pulse' : 'text-violet-300'}>
+                            {bossEnergy >= 95 ? `★ ${bossEnergySkill} READY!` : `⚡ ${bossEnergySkill}`}
+                        </span>
+                        <span className="text-slate-300 tabular-nums">{Math.round(bossEnergy)}%</span>
+                    </div>
+                    <div className="mt-0.5 h-2 w-full border border-slate-600 bg-slate-950">
+                        <div
+                            className={`h-full transition-all duration-75 ${
+                                bossEnergy >= 95
+                                    ? 'bg-gradient-to-r from-amber-300 via-yellow-200 to-rose-400'
+                                    : 'bg-gradient-to-r from-violet-500 to-fuchsia-400'
+                            }`}
+                            style={{ width: `${Math.min(100, Math.max(0, bossEnergy))}%` }}
+                        />
+                    </div>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -139,11 +158,65 @@ export default function Hud() {
                     </div>
                 )}
 
-                {(runStatus === 'player_ko' || runStatus === 'victory') && (
-                    <div className="pointer-events-auto max-w-md border-4 border-amber-300 bg-[#050814]/95 p-6 shadow-[8px_8px_0_#020617]">
-                        <p className="text-2xl sm:text-3xl font-black text-amber-300">
-                            {runStatus === 'victory' ? '* SNOW SURPRISE CHAMPION!' : '* KNOCKED OUT!'}
+                {runStatus === 'final_choice' && (
+                    <div className="pointer-events-auto max-w-lg border-4 border-pink-300 bg-[#050814]/95 p-6 shadow-[8px_8px_0_#020617]">
+                        <p className="text-xl sm:text-2xl font-black tracking-wide text-cyan-200 uppercase">
+                            * EMPRESS GLACIER IS DEFEATED
                         </p>
+                        <p className="mt-2 text-xs sm:text-sm font-bold text-slate-300">
+                            Her crystal crown slips off. Choose her fate:
+                        </p>
+                        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button
+                                type="button"
+                                className="border-2 border-white bg-rose-500 px-4 py-3 text-sm font-black text-white shadow-[4px_4px_0_#020617] active:translate-y-0.5 hover:bg-rose-400"
+                                onClick={() => dispatchBoxingAction('finish_empress')}
+                            >
+                                ⚔ FINISH HER!
+                                <span className="block text-[10px] font-bold text-rose-100 mt-0.5">
+                                    Shatter the Crown
+                                </span>
+                            </button>
+                            <button
+                                type="button"
+                                className="border-2 border-white bg-pink-400 px-4 py-3 text-sm font-black text-slate-950 shadow-[4px_4px_0_#020617] active:translate-y-0.5 hover:bg-pink-300"
+                                onClick={() => dispatchBoxingAction('spare_empress')}
+                            >
+                                ♥ SPARE &amp; MARRY
+                                <span className="block text-[10px] font-bold text-pink-950 mt-0.5">
+                                    A Happy Winter Life
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+                {(runStatus === 'player_ko' || runStatus === 'victory') && (
+                    <div
+                        className={`pointer-events-auto max-w-md border-4 bg-[#050814]/95 p-6 shadow-[8px_8px_0_#020617] ${
+                            runStatus === 'victory' && newlyStolenSkill?.includes('MARRIED')
+                                ? 'border-pink-300'
+                                : 'border-amber-300'
+                        }`}
+                    >
+                        <p
+                            className={`text-2xl sm:text-3xl font-black ${
+                                runStatus === 'victory' && newlyStolenSkill?.includes('MARRIED')
+                                    ? 'text-pink-300'
+                                    : 'text-amber-300'
+                            }`}
+                        >
+                            {runStatus === 'victory'
+                                ? newlyStolenSkill?.includes('MARRIED')
+                                    ? '♥ HAPPILY EVER AFTER!'
+                                    : '* SNOW SURPRISE CHAMPION!'
+                                : '* KNOCKED OUT!'}
+                        </p>
+                        {runStatus === 'victory' && bannerText && (
+                            <p className="mt-2 text-xs sm:text-sm font-bold text-slate-200">
+                                {bannerText}
+                            </p>
+                        )}
                         <p className="mt-2 text-lg font-black text-white">
                             FINAL SCORE: {score.toLocaleString()}
                         </p>
@@ -159,130 +232,105 @@ export default function Hud() {
                 )}
             </div>
 
-            {/* Bottom Controls + Player Portrait + HP & Frost Battle Box */}
-            <div className="flex items-end justify-between gap-2 px-4 pb-3">
+            {/* Bottom Controls + Wide Player Status Console */}
+            <div className="flex items-stretch justify-between gap-2.5 px-3 pb-3">
                 {/* Left: Dodge & Guard Arcade Buttons */}
-                <div className="pointer-events-auto flex items-center gap-1.5">
+                <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/90 px-3.5 py-3 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
                         onPointerDown={() => dispatchBoxingAction('dodge_left')}
                     >
                         ← DODGE [A]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/90 px-3.5 py-3 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
                         onPointerDown={() => dispatchBoxingAction('guard')}
                     >
                         ↓ GUARD [S]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/90 px-3.5 py-3 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
                         onPointerDown={() => dispatchBoxingAction('dodge_right')}
                     >
                         DODGE [D] →
                     </button>
                 </div>
 
-                {/* Center: Player Portrait + HP / Frost Battle Panel + Stolen Skills */}
-                <div className="flex flex-col items-center gap-1.5 min-w-[260px]">
-                    <div className="grid w-full grid-cols-2 gap-1">
-                        {hasUppercut && (
-                            <button
-                                type="button"
-                                disabled={frostMeter < 40}
-                                className={`pointer-events-auto border-2 px-2 py-1 text-[10px] font-black shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
-                                    frostMeter >= 40
-                                        ? 'border-white bg-sky-400 text-slate-950'
-                                        : 'border-slate-700 bg-[#050814]/80 text-slate-500'
-                                }`}
-                                onPointerDown={() => dispatchBoxingAction('skill_uppercut')}
-                            >
-                                [1] ICICLE (40)
-                            </button>
-                        )}
-                        {hasSpring && (
-                            <button
-                                type="button"
-                                disabled={frostMeter < 45}
-                                className={`pointer-events-auto border-2 px-2 py-1 text-[10px] font-black shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
-                                    frostMeter >= 45
-                                        ? 'border-white bg-emerald-400 text-slate-950'
-                                        : 'border-slate-700 bg-[#050814]/80 text-slate-500'
-                                }`}
-                                onPointerDown={() => dispatchBoxingAction('skill_spring')}
-                            >
-                                [2] PARRY (45)
-                            </button>
-                        )}
-                        {hasThermal && (
-                            <button
-                                type="button"
-                                disabled={frostMeter < 35}
-                                className={`pointer-events-auto border-2 px-2 py-1 text-[10px] font-black shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
-                                    frostMeter >= 35
-                                        ? 'border-white bg-orange-400 text-slate-950'
-                                        : 'border-slate-700 bg-[#050814]/80 text-slate-500'
-                                }`}
-                                onPointerDown={() => dispatchBoxingAction('skill_thermal')}
-                            >
-                                [3] THERMAL (35)
-                            </button>
-                        )}
-                        {hasMint && (
-                            <button
-                                type="button"
-                                disabled={frostMeter < 40}
-                                className={`pointer-events-auto border-2 px-2 py-1 text-[10px] font-black shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
-                                    frostMeter >= 40
-                                        ? 'border-white bg-teal-300 text-slate-950'
-                                        : 'border-slate-700 bg-[#050814]/80 text-slate-500'
-                                }`}
-                                onPointerDown={() => dispatchBoxingAction('skill_mint')}
-                            >
-                                [4] MINT SLOW (40)
-                            </button>
-                        )}
-                    </div>
+                {/* Center: Full-width Player Portrait + HP/Frost/Stamina + Skills */}
+                <div className="flex flex-1 min-w-0 max-w-4xl items-stretch gap-2.5 border-2 border-white bg-[#050814]/95 px-3 py-2 shadow-[4px_4px_0_#020617]">
+                    {/* Portrait */}
+                    <img
+                        src="images/player_portrait.png"
+                        alt="Challenger"
+                        className={`h-16 w-16 self-center shrink-0 border-2 bg-[#090d16] ${
+                            playerPct <= 25
+                                ? 'border-rose-400 animate-pulse'
+                                : playerPct <= 50
+                                  ? 'border-amber-300'
+                                  : 'border-emerald-300'
+                        }`}
+                        style={{ imageRendering: 'pixelated' }}
+                    />
 
-                    <div className="flex w-full items-center gap-2.5 border-2 border-white bg-[#050814]/95 p-2 shadow-[4px_4px_0_#020617]">
-                        <img
-                            src="images/player_portrait.png"
-                            alt="Challenger"
-                            className="h-12 w-12 shrink-0 border-2 border-sky-300 bg-[#090d16]"
-                            style={{ imageRendering: 'pixelated' }}
-                        />
-                        <div className="flex-1 space-y-1">
-                            <div className="flex justify-between text-[11px] font-black">
-                                <span className="text-emerald-300">HP {playerHp}/{playerMaxHp}</span>
-                                <span className="text-sky-300">FROST {frostMeter}%</span>
+                    {/* Vital Bars */}
+                    <div className="flex flex-1 min-w-[190px] flex-col justify-between gap-1">
+                        {/* HP Bar */}
+                        <div>
+                            <div className="flex items-baseline justify-between text-xs font-black tracking-wide leading-none mb-1">
+                                <span
+                                    className={
+                                        playerPct <= 25
+                                            ? 'text-rose-400'
+                                            : playerPct <= 50
+                                              ? 'text-amber-300'
+                                              : 'text-emerald-300'
+                                    }
+                                >
+                                    HP {playerHp}/{playerMaxHp}
+                                </span>
+                                <span className="text-[11px] text-sky-300 tabular-nums">
+                                    FROST {frostMeter}%
+                                </span>
                             </div>
-                            <div className="h-2.5 w-full border border-slate-600 bg-slate-950">
+                            <div className="h-3.5 w-full border-2 border-slate-600 bg-slate-950">
                                 <div
-                                    className="h-full bg-emerald-400 transition-all duration-75"
+                                    className={`h-full transition-all duration-100 ${
+                                        playerPct <= 25
+                                            ? 'bg-gradient-to-r from-rose-600 to-rose-400'
+                                            : playerPct <= 50
+                                              ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
+                                              : 'bg-gradient-to-r from-emerald-500 to-lime-300'
+                                    }`}
                                     style={{ width: `${playerPct}%` }}
                                 />
                             </div>
-                            <div className="h-2 w-full border border-slate-600 bg-slate-950">
-                                <div
-                                    className="h-full bg-sky-400 transition-all duration-75"
-                                    style={{ width: `${frostMeter}%` }}
-                                />
-                            </div>
-                            <div className="flex items-center gap-1 pt-0.5">
-                                <span
-                                    className={`text-[9px] font-black tracking-wider mr-1 ${
-                                        exhausted ? 'text-rose-400 animate-pulse' : 'text-amber-300'
-                                    }`}
-                                >
-                                    {exhausted ? 'TIRED!' : 'STM'}
-                                </span>
+                        </div>
+
+                        {/* Frost Bar */}
+                        <div className="h-2.5 w-full border border-slate-600 bg-slate-950">
+                            <div
+                                className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100"
+                                style={{ width: `${frostMeter}%` }}
+                            />
+                        </div>
+
+                        {/* Stamina Pips */}
+                        <div className="flex items-center gap-1.5">
+                            <span
+                                className={`text-[10px] font-black tracking-wider shrink-0 w-10 ${
+                                    exhausted ? 'text-rose-400 animate-pulse' : 'text-amber-300'
+                                }`}
+                            >
+                                {exhausted ? 'TIRED!' : 'STM'}
+                            </span>
+                            <div className="flex flex-1 items-center gap-1">
                                 {Array.from({ length: maxStamina }).map((_, i) => (
                                     <div
                                         key={i}
-                                        className={`h-2 flex-1 border ${
+                                        className={`h-2.5 flex-1 border ${
                                             i < stamina
                                                 ? 'border-amber-200 bg-amber-400'
                                                 : exhausted
@@ -294,20 +342,82 @@ export default function Hud() {
                             </div>
                         </div>
                     </div>
+
+                    {/* Stolen Skills Grid (fills right side of console) */}
+                    {(hasUppercut || hasSpring || hasThermal || hasMint) && (
+                        <div className="grid grid-cols-2 gap-1.5 pl-2 border-l-2 border-slate-700/80 shrink-0 min-w-[230px]">
+                            {hasUppercut && (
+                                <button
+                                    type="button"
+                                    disabled={frostMeter < 40}
+                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                        frostMeter >= 40
+                                            ? 'border-white bg-sky-400 text-slate-950'
+                                            : 'border-slate-700 bg-slate-950/90 text-slate-500'
+                                    }`}
+                                    onPointerDown={() => dispatchBoxingAction('skill_uppercut')}
+                                >
+                                    [1] ICICLE · 40
+                                </button>
+                            )}
+                            {hasSpring && (
+                                <button
+                                    type="button"
+                                    disabled={frostMeter < 45}
+                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                        frostMeter >= 45
+                                            ? 'border-white bg-emerald-400 text-slate-950'
+                                            : 'border-slate-700 bg-slate-950/90 text-slate-500'
+                                    }`}
+                                    onPointerDown={() => dispatchBoxingAction('skill_spring')}
+                                >
+                                    [2] PARRY · 45
+                                </button>
+                            )}
+                            {hasThermal && (
+                                <button
+                                    type="button"
+                                    disabled={frostMeter < 35}
+                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                        frostMeter >= 35
+                                            ? 'border-white bg-orange-400 text-slate-950'
+                                            : 'border-slate-700 bg-slate-950/90 text-slate-500'
+                                    }`}
+                                    onPointerDown={() => dispatchBoxingAction('skill_thermal')}
+                                >
+                                    [3] THERMAL · 35
+                                </button>
+                            )}
+                            {hasMint && (
+                                <button
+                                    type="button"
+                                    disabled={frostMeter < 40}
+                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                        frostMeter >= 40
+                                            ? 'border-white bg-teal-300 text-slate-950'
+                                            : 'border-slate-700 bg-slate-950/90 text-slate-500'
+                                    }`}
+                                    onPointerDown={() => dispatchBoxingAction('skill_mint')}
+                                >
+                                    [4] MINT · 40
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* Right: Punch Arcade Buttons */}
-                <div className="pointer-events-auto flex items-center gap-1.5">
+                <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
-                        className="border-2 border-white bg-sky-500 px-4 py-3 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
+                        className="border-2 border-white bg-sky-500 px-4 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
                         onPointerDown={() => dispatchBoxingAction('jab_left')}
                     >
                         JAB L [J]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-sky-500 px-4 py-3 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
+                        className="border-2 border-white bg-sky-500 px-4 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
                         onPointerDown={() => dispatchBoxingAction('jab_right')}
                     >
                         CROSS R [K]

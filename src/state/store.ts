@@ -10,10 +10,11 @@ export type StolenSkillId =
     | 'thermal_dash'
     | 'peppermint_slow';
 
-export type RunStatus = 'intro' | 'fighting' | 'boss_ko' | 'player_ko' | 'victory';
+export type RunStatus = 'intro' | 'fighting' | 'boss_ko' | 'player_ko' | 'final_choice' | 'victory';
 
 export interface AppState {
     phase: 'loading' | 'menu' | 'playing';
+    introActive: boolean;
     loadProgress: number;
     paused: boolean;
     muted: boolean;
@@ -24,6 +25,8 @@ export interface AppState {
     bossSubtitle: string;
     bossHp: number;
     bossMaxHp: number;
+    bossEnergy: number; // 0..100
+    bossEnergySkill: string;
     bossArmor: boolean;
     bossPhase: 1 | 2;
 
@@ -49,6 +52,7 @@ const listeners = new Set<() => void>();
 
 let state: AppState = {
     phase: 'loading',
+    introActive: true,
     loadProgress: 0,
     paused: false,
     muted: false,
@@ -58,6 +62,8 @@ let state: AppState = {
     bossSubtitle: 'Snowman in Disguise',
     bossHp: 100,
     bossMaxHp: 100,
+    bossEnergy: 0,
+    bossEnergySkill: 'ICICLE UPPERCUT',
     bossArmor: false,
     bossPhase: 1,
 

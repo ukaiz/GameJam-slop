@@ -163,6 +163,22 @@ class SoundEngine {
         this.tone(783.99, 783.99, 0.12, 'square', 0.16, 0.24);
         this.tone(1046.5, 1046.5, 0.35, 'square', 0.2, 0.36);
     }
+
+    introCut() {
+        this.noise(0.08, 0.16);
+        this.tone(130, 52, 0.14, 'sawtooth', 0.16, 0);
+        this.tone(320, 180, 0.08, 'triangle', 0.1, 0.01);
+    }
+
+    empressReveal() {
+        this.noise(0.45, 0.24);
+        this.tone(110, 36, 0.72, 'sawtooth', 0.24, 0);
+        this.tone(220, 214, 0.65, 'triangle', 0.16, 0.02);
+        this.tone(554.37, 554.37, 0.55, 'sine', 0.1, 0.08);
+        this.tone(659.25, 659.25, 0.55, 'sine', 0.1, 0.12);
+        this.tone(1046.5, 1318.5, 0.5, 'triangle', 0.12, 0.18);
+        this.tone(1567.98, 2093, 0.45, 'sine', 0.09, 0.28);
+    }
 }
 
 export const sfx = new SoundEngine();

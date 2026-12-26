@@ -44,7 +44,9 @@ export type PlayerAction =
     | 'skill_thermal'
     | 'skill_mint'
     | 'restart'
-    | 'next_boss';
+    | 'next_boss'
+    | 'finish_empress'
+    | 'spare_empress';
 
 type BossPhaseState =
     | 'disguise'
@@ -54,10 +56,14 @@ type BossPhaseState =
     | 'windup'
     | 'strike'
     | 'open'
-    | 'ko';
+    | 'ko'
+    | 'final_choice'
+    | 'wedding';
 
 // TEMPORARY TEST FLAG: set to true to jump straight to Empress Glacier Phase 2
 const DEV_TEST_FINAL_PHASE = false;
+// TEMPORARY TEST FLAG: set to true for one-hit kill on bosses
+const DEV_ONE_HIT_KILL = true;
 
 const ACTION_LISTENERS = new Set<(action: PlayerAction) => void>();
 
@@ -209,15 +215,108 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         popups.push({ text: t, vy: -95, life: 0.75 });
     };
 
+    const fxSprites: { sprite: Sprite; life: number; maxLife: number; vy: number }[] = [];
+    const spawnFxSprite = (alias: string, x: number, y: number, size = 180, vy = -40) => {
+        const tex = getTex(alias);
+        if (!tex || tex === Texture.WHITE) return;
+        const s = new Sprite(tex);
+        s.anchor.set(0.5);
+        const scale = tex.height > 1 ? size / tex.height : 2.5;
+        s.scale.set(scale);
+        s.position.set(x, y);
+        fxFrontLayer.addChild(s);
+        fxSprites.push({ sprite: s, life: 0.36, maxLife: 0.36, vy });
+    };
+
+    const BOSS_KO_DATA: Record<
+        string,
+        { hit: string; down: string; debris: number[]; targetH?: number }
+    > = {
+        chilly_champ: {
+            hit: 'ko_hit_chilly_champ',
+            down: 'ko_chilly_champ',
+            debris: [0xffffff, 0xe0f2fe, 0x38bdf8, 0xef4444],
+        },
+        jack_gift: {
+            hit: 'ko_hit_jack_gift',
+            down: 'ko_jack_gift',
+            debris: [0xf43f5e, 0xfbbf24, 0x38bdf8, 0xa855f7],
+        },
+        coal_yeti: {
+            hit: 'ko_hit_coal_yeti',
+            down: 'ko_coal_yeti',
+            debris: [0x334155, 0x64748b, 0xf97316, 0xfacc15],
+        },
+        baron_peppermint: {
+            hit: 'ko_hit_baron_peppermint',
+            down: 'ko_baron_peppermint',
+            debris: [0xef4444, 0xffffff, 0x2dd4bf, 0xfda4af],
+        },
+        empress_glacier: {
+            hit: 'ko_hit_empress_glacier',
+            down: 'ko_empress_glacier',
+            debris: [0xe0f2fe, 0x7dd3fc, 0x38bdf8, 0xc084fc],
+            targetH: 315,
+        },
+    };
+
+    const pixelDebris: {
+        gfx: Graphics;
+        vx: number;
+        vy: number;
+        life: number;
+        maxLife: number;
+        floorY: number;
+    }[] = [];
+    const spawnPixelDebris = (
+        x: number,
+        y: number,
+        colors: number[],
+        count: number,
+        floorY: number
+    ) => {
+        for (let i = 0; i < count; i++) {
+            const size = 6 + Math.floor(Math.random() * 8);
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const g = new Graphics();
+            g.rect(-size / 2, -size / 2, size, size).fill({ color });
+            g.position.set(x + (Math.random() - 0.5) * 90, y + (Math.random() - 0.5) * 60);
+            fxFrontLayer.addChild(g);
+            pixelDebris.push({
+                gfx: g,
+                vx: (Math.random() - 0.5) * 520,
+                vy: -220 - Math.random() * 340,
+                life: 0.9 + Math.random() * 0.55,
+                maxLife: 1.45,
+                floorY,
+            });
+        }
+    };
+
+    const setBossCustomSprite = (alias: string, targetH = 310) => {
+        const tex = getTex(alias);
+        if (!tex || tex === Texture.WHITE) return false;
+        bossSprite.texture = tex;
+        bossSprite.scale.set(tex.height > 1 ? targetH / tex.height : 2.75);
+        bossSprite.position.set(0, 0);
+        return true;
+    };
+
     // Simulation state
     let bossIdx = 0;
     let bossDef: BossDef = BOSSES[0];
     let bossPhase: 1 | 2 = 1;
     let phaseSwapped = false;
     let bossHp = bossDef.maxHp;
+    let bossEnergy = 0;
+    let lastSyncedBossEnergy = -1;
     let bossArmor = bossDef.startsWithArmor;
     let bossState: BossPhaseState = 'disguise';
     let stateTimer = 0;
+    let koElapsed = 0;
+    let koDuration = 1.8;
+    let koFxStep = 0;
+    let pendingKoHud: Parameters<typeof syncHud>[0] | null = null;
     const idleCooldown = 0.85;
     let currentAttack: BossAttackDef | null = null;
     let bossHitFlash = 0;
@@ -226,6 +325,20 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
     const activePhase2 = () => (bossPhase === 2 && bossDef.phase2 ? bossDef.phase2 : null);
     const activeMaxHp = () => activePhase2()?.maxHp ?? bossDef.maxHp;
     const activeAttacks = () => activePhase2()?.attacks ?? bossDef.attacks;
+    const activeBossSignatureAttack = (): BossAttackDef | null => {
+        const list = activeAttacks();
+        const sigs = list.filter((a) => Boolean(a.signature));
+        if (sigs.length > 0) return sigs[Math.floor(Math.random() * sigs.length)];
+        const heavy = list.find((a) => a.kind === 'flurry' || a.kind === 'overhead_slam');
+        return heavy ?? list[list.length - 1] ?? null;
+    };
+    const activeBossSignatureLabel = (): string => {
+        const list = activeAttacks();
+        const sig = list.find((a) => Boolean(a.signature));
+        if (sig) return sig.label.replace(/ [LR]$/, '');
+        const heavy = list.find((a) => a.kind === 'flurry' || a.kind === 'overhead_slam');
+        return heavy?.label ?? 'SIGNATURE';
+    };
     const activeBossTexture = () => activePhase2()?.bossTexture ?? bossDef.bossTexture;
     const activeBossName = () => activePhase2()?.name ?? bossDef.name;
     const activeBossSubtitle = () =>
@@ -272,6 +385,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
     let guardCooldown = 0;
     let springCounterTimer = 0;
     let mintSlowTimer = 0;
+    let playerChillTimer = 0;
+    let bossCoilGuardTimer = 0;
     let jabSide: 'L' | 'R' | null = null;
     let jabTimer = 0;
     let jabCooldown = 0;
@@ -308,6 +423,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             bossSubtitle: activeBossSubtitle(),
             bossHp: Math.max(0, Math.round(bossHp)),
             bossMaxHp: activeMaxHp(),
+            bossEnergy: Math.min(100, Math.round(bossEnergy)),
+            bossEnergySkill: activeBossSignatureLabel(),
             bossArmor,
             bossPhase,
             playerHp: Math.max(0, Math.round(playerHp)),
@@ -388,6 +505,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         firstDomainLoad = false;
         const testFinal = DEV_TEST_FINAL_PHASE && index === BOSSES.length - 1;
         bossHp = testFinal ? 1 : bossDef.maxHp;
+        bossEnergy = 0;
+        lastSyncedBossEnergy = -1;
         bossArmor = testFinal ? false : bossDef.startsWithArmor;
         if (testFinal) {
             unlockedSkills = ['icicle_uppercut', 'spring_counter', 'thermal_dash', 'peppermint_slow'];
@@ -398,7 +517,12 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         currentAttack = null;
         bossHitFlash = 0;
         bossShake = 0;
+        koElapsed = 0;
+        koFxStep = 0;
+        pendingKoHud = null;
+        bossSprite.tint = 0xffffff;
         bossContainer.rotation = 0;
+        bossContainer.scale.set(1, 1);
         bossContainer.alpha = 1;
         telegraphText.text = '';
         telegraphGfx.clear();
@@ -427,6 +551,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         guardCooldown = 0;
         springCounterTimer = 0;
         mintSlowTimer = 0;
+        playerChillTimer = 0;
+        bossCoilGuardTimer = 0;
         jabSide = null;
         jabTimer = 0;
         jabCooldown = 0;
@@ -454,16 +580,27 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             return;
         }
 
-        if (bossArmor && !isSkill) {
+        if (bossArmor && !isSkill && !DEV_ONE_HIT_KILL) {
             sfx.armorClang();
             addTrauma(0.18);
             pixelFx.spawn(shieldBlockFx, 0.5, 0.42, 0.45);
-            spawnPopup('ICE ARMOR! USE [1] UPPERCUT!', '#7dd3fc', stage.designWidth() / 2, stage.height * 0.25, 24);
             bossShake = 0.2;
             return;
         }
 
-        bossHp = Math.max(0, bossHp - amount);
+        if (bossCoilGuardTimer > 0 && !isSkill && !DEV_ONE_HIT_KILL) {
+            bossCoilGuardTimer = 0;
+            sfx.parry();
+            addTrauma(0.22);
+            pixelFx.spawn(parryFx, 0.5, 0.42, 0.55);
+            spawnFxSprite('fx_spring_parry', stage.designWidth() / 2, stage.height * 0.45, 190, -25);
+            bossShake = 0.24;
+            return;
+        }
+
+        const effectiveAmount = DEV_ONE_HIT_KILL ? Math.max(amount, bossHp) : amount;
+        bossHp = Math.max(0, bossHp - effectiveAmount);
+        bossEnergy = Math.min(100, bossEnergy + (isSkill ? 5 : 8));
         bossHitFlash = 0.12;
         bossShake = isCrit ? 0.3 : 0.15;
         if (isCrit || isSkill) combo += 1;
@@ -484,13 +621,6 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             triggerHitStop(0.02);
             addTrauma(0.14);
             pixelFx.spawn(bluntHitFx, 0.5, 0.42, 0.35);
-            spawnPopup(
-                isSkill ? `-${amount}` : `CHIP -${amount}`,
-                isSkill ? '#ffffff' : '#cbd5e1',
-                stage.designWidth() / 2 + (Math.random() - 0.5) * 70,
-                stage.height * 0.34,
-                isSkill ? 28 : 22
-            );
         }
 
         if (bossHp <= 0) {
@@ -507,7 +637,6 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                 triggerHitStop(0.09);
                 pixelFx.spawn(iceShatterFx, 0.5, 0.42, 1.0);
                 pixelFx.spawn(cartoonPowFx, 0.5, 0.4, 0.75);
-                spawnPopup('SUIT SHATTERING!', '#7dd3fc', stage.designWidth() / 2, stage.height * 0.25, 34);
                 syncHud({
                     runStatus: 'intro',
                     bannerText: 'HER SUIT IS BREAKING...!',
@@ -515,35 +644,48 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                 return;
             }
 
-            bossState = 'ko';
-            stateTimer = 2.0;
             currentAttack = null;
             telegraphText.text = '';
             telegraphGfx.clear();
-            sfx.ko();
-            addTrauma(0.75);
-            triggerHitStop(0.11);
-            pixelFx.spawn(confettiFx, 0.5, 0.4, 1.8);
-            pixelFx.spawn(frostNovaFx, 0.5, 0.45, 1.0);
 
             if (bossDef.rewardSkill && !unlockedSkills.includes(bossDef.rewardSkill)) {
                 unlockedSkills.push(bossDef.rewardSkill);
             }
 
             if (bossIdx >= BOSSES.length - 1) {
-                score += 1000 + playerHp * 5;
-                submitLeaderboardSafe(score);
+                // Final boss (Empress Glacier Phase 2): present 2 choices!
+                bossState = 'final_choice';
+                stateTimer = 0;
+                pendingKoHud = null;
+                sfx.armorBreak();
+                addTrauma(0.5);
+                triggerHitStop(0.08);
+                pixelFx.spawn(snowflakeBurstFx, 0.5, 0.42, 0.9);
                 syncHud({
-                    runStatus: 'victory',
-                    bannerText: 'EMPRESS GLACIER DEFEATED! YOU WIN!',
-                    newlyStolenSkill: 'BLIZZARD CHAMPION!',
+                    runStatus: 'final_choice',
+                    bannerText: '',
+                    newlyStolenSkill: null,
                 });
             } else {
+                bossState = 'ko';
+                koElapsed = 0;
+                koDuration = 1.75;
+                koFxStep = 0;
+                stateTimer = koDuration;
                 score += 400;
-                syncHud({
+                const healAmount = Math.round(playerMaxHp / 4);
+                playerHp = Math.min(playerMaxHp, playerHp + healAmount);
+                sfx.ko();
+                addTrauma(0.75);
+                triggerHitStop(0.11);
+                pendingKoHud = {
                     runStatus: 'boss_ko',
                     bannerText: `${bossDef.name} KO!`,
                     newlyStolenSkill: bossDef.rewardLabel,
+                };
+                syncHud({
+                    runStatus: 'fighting',
+                    bannerText: '',
                 });
             }
         } else {
@@ -563,6 +705,47 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             }
             return;
         }
+        if (action === 'finish_empress') {
+            if (status !== 'final_choice') return;
+            score += 1000 + playerHp * 5;
+            submitLeaderboardSafe(score);
+            bossState = 'ko';
+            koElapsed = 0;
+            koDuration = 2.0;
+            koFxStep = 0;
+            stateTimer = koDuration;
+            sfx.ko();
+            addTrauma(0.85);
+            triggerHitStop(0.11);
+            pixelFx.spawn(iceShatterFx, 0.5, 0.42, 1.1);
+            pendingKoHud = {
+                runStatus: 'victory',
+                bannerText: 'EMPRESS GLACIER DEFEATED! YOU WIN!',
+                newlyStolenSkill: 'BLIZZARD CHAMPION!',
+            };
+            syncHud({ runStatus: 'fighting', bannerText: '' });
+            return;
+        }
+        if (action === 'spare_empress') {
+            if (status !== 'final_choice') return;
+            score += 1200 + playerHp * 5;
+            submitLeaderboardSafe(score);
+            bossState = 'wedding';
+            koElapsed = 0;
+            koDuration = 2.2;
+            koFxStep = 0;
+            stateTimer = koDuration;
+            sfx.bell();
+            pixelFx.spawn(confettiFx, 0.5, 0.38, 1.8);
+            pixelFx.spawn(snowflakeBurstFx, 0.5, 0.42, 0.9);
+            pendingKoHud = {
+                runStatus: 'victory',
+                bannerText: 'You spared Empress Glacier and married her in a joyful winter wedding!',
+                newlyStolenSkill: 'MARRIED THE EMPRESS!',
+            };
+            syncHud({ runStatus: 'fighting', bannerText: '' });
+            return;
+        }
         if (status !== 'fighting') return;
 
         // Helper: commit check (no instant cancels between dodge/guard/jab)
@@ -572,7 +755,6 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             if (stamina <= 0.01) {
                 stamina = 0;
                 exhaustedTimer = 1.1;
-                spawnPopup('EXHAUSTED!', '#f87171', stage.designWidth() / 2, stage.height * 0.64, 26);
             }
             lastSyncedStamina = Math.floor(stamina);
             syncHud();
@@ -597,7 +779,7 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             if (!isCrit && stamina < 1) return;
             jabSide = action === 'jab_left' ? 'L' : 'R';
             jabTimer = 0.22;
-            jabCooldown = 0.38; // ~2.6 punches/sec max (was ~9/sec)
+            jabCooldown = playerChillTimer > 0 ? 0.5 : 0.38; // Mint chill slows jab recovery briefly
             sfx.jab();
             const baseDmg = isCrit ? (mintSlowTimer > 0 ? 27 : 18) : 3;
             if (!isCrit) spendStamina(1);
@@ -610,15 +792,15 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             sfx.skillUppercut();
             pixelFx.spawn(iceShatterFx, 0.5, 0.42, 0.8);
             pixelFx.spawn(frostNovaFx, 0.5, 0.45, 0.8);
-            if (bossArmor) {
+            spawnFxSprite('fx_icicle_uppercut', stage.designWidth() / 2, stage.height * 0.46, 220, -90);
+            if (bossArmor || bossState === 'windup') {
                 bossArmor = false;
                 syncBossSprites();
                 sfx.armorBreak();
-                spawnPopup('ARMOR SHATTERED!', '#38bdf8', stage.designWidth() / 2, stage.height * 0.24, 34);
                 bossState = 'open';
                 stateTimer = 1.15;
                 currentAttack = null;
-                telegraphText.text = 'STUNNED!';
+                telegraphText.text = '';
                 telegraphGfx.clear();
                 damageBoss(28, true, true);
             } else {
@@ -629,7 +811,6 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             frostMeter -= 45;
             springCounterTimer = 0.85; // Tight active parry window: requires timing!
             sfx.skillSpring();
-            spawnPopup('PARRY STANCE (0.85s)!', '#4ade80', stage.designWidth() / 2, stage.height * 0.65, 26);
             syncHud();
         } else if (action === 'skill_thermal') {
             if (!unlockedSkills.includes('thermal_dash') || frostMeter < 35) return;
@@ -638,12 +819,13 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             jabTimer = 0.24;
             sfx.skillUppercut();
             pixelFx.spawn(cartoonPowFx, 0.5, 0.42, 0.6);
+            spawnFxSprite('fx_thermal_dash', stage.designWidth() / 2, stage.height * 0.44, 210, -50);
             if (bossState === 'open') {
-                stateTimer += 0.45; // Rewards landing during an open stun window!
-                spawnPopup('THERMAL COMBO! +STUN', '#fb923c', stage.designWidth() / 2, stage.height * 0.24, 30);
+                stateTimer += 0.45; // Extends stun window
+                stamina = Math.min(maxStamina, stamina + 1); // Refunds stamina to keep combo flowing
+                lastSyncedStamina = Math.floor(stamina);
                 damageBoss(28, true, true);
             } else {
-                spawnPopup('THERMAL DASH!', '#fb923c', stage.designWidth() / 2, stage.height * 0.28, 24);
                 damageBoss(12, false, true);
             }
         } else if (action === 'skill_mint') {
@@ -652,7 +834,7 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             mintSlowTimer = 4.0;
             sfx.skillSpring();
             pixelFx.spawn(frostNovaFx, 0.5, 0.45, 0.7);
-            spawnPopup('MINT FREEZE! -40% SPD / +50% CRIT', '#2dd4bf', stage.designWidth() / 2, stage.height * 0.64, 24);
+            spawnFxSprite('fx_mint_freeze', stage.designWidth() / 2, stage.height * 0.45, 220, -25);
             syncHud();
         }
     };
@@ -743,6 +925,35 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         if (guardCooldown > 0) guardCooldown -= dt;
         if (springCounterTimer > 0) springCounterTimer -= dt;
         if (mintSlowTimer > 0) mintSlowTimer -= dt;
+        if (playerChillTimer > 0) playerChillTimer -= dt;
+        if (bossCoilGuardTimer > 0) bossCoilGuardTimer -= dt;
+        for (let i = fxSprites.length - 1; i >= 0; i--) {
+            const fx = fxSprites[i];
+            fx.life -= dt;
+            fx.sprite.y += fx.vy * dt;
+            fx.sprite.alpha = Math.max(0, fx.life / fx.maxLife);
+            if (fx.life <= 0) {
+                fx.sprite.destroy();
+                fxSprites.splice(i, 1);
+            }
+        }
+        for (let i = pixelDebris.length - 1; i >= 0; i--) {
+            const d = pixelDebris[i];
+            d.life -= dt;
+            d.vy += 980 * dt;
+            d.gfx.x += d.vx * dt;
+            d.gfx.y += d.vy * dt;
+            if (d.gfx.y >= d.floorY) {
+                d.gfx.y = d.floorY;
+                d.vy *= -0.35;
+                d.vx *= 0.72;
+            }
+            d.gfx.alpha = Math.max(0, Math.min(1, d.life / 0.4));
+            if (d.life <= 0) {
+                d.gfx.destroy();
+                pixelDebris.splice(i, 1);
+            }
+        }
         if (jabTimer > 0) {
             jabTimer -= dt;
             if (jabTimer <= 0) jabSide = null;
@@ -765,6 +976,17 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             if (curPip !== lastSyncedStamina) {
                 lastSyncedStamina = curPip;
                 syncHud();
+            }
+
+            // Charge Boss Energy bar passively so every boss reliably unleashes its signature skill
+            if (bossState !== 'ko' && bossState !== 'disguise' && bossState !== 'reveal' && bossState !== 'phase_shift') {
+                const chargeRate = (bossPhase === 2 ? 15 : 12) * (mintSlowTimer > 0 ? 0.6 : 1);
+                bossEnergy = Math.min(100, bossEnergy + dt * chargeRate);
+                const bucket = bossEnergy >= 100 ? 100 : Math.floor(bossEnergy / 5) * 5;
+                if (bucket !== lastSyncedBossEnergy) {
+                    lastSyncedBossEnergy = bucket;
+                    syncHud();
+                }
             }
         }
         if (bossHitFlash > 0) {
@@ -907,7 +1129,6 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                     pixelFx.spawn(snowflakeBurstFx, 0.5, 0.44, 1.1);
                     pixelFx.spawn(iceShatterFx, 0.5, 0.44, 0.9);
                     pixelFx.spawn(exclamationFx, 0.5, 0.2, 0.9);
-                    spawnPopup('TRUE FORM! +15 HP / +25 FROST', '#67e8f9', cx, cy - 260, 28);
                     syncBossSprites();
                     syncHud({
                         runStatus: 'intro',
@@ -941,11 +1162,42 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             stateTimer -= dt;
             if (stateTimer <= 0) {
                 const list = activeAttacks();
-                currentAttack = list[Math.floor(Math.random() * list.length)];
-                bossState = 'windup';
-                stateTimer = currentAttack.windupSec;
-                sfx.telegraph();
-                pixelFx.spawn(exclamationFx, 0.5, 0.2, 0.45);
+                if (bossEnergy >= 100) {
+                    const sigAtk = activeBossSignatureAttack();
+                    currentAttack = sigAtk ?? list[Math.floor(Math.random() * list.length)];
+                    bossEnergy = 0;
+                    lastSyncedBossEnergy = 0;
+                    bossState = 'windup';
+                    stateTimer = currentAttack.windupSec;
+                    sfx.telegraph();
+                    pixelFx.spawn(exclamationFx, 0.5, 0.2, 0.65);
+
+                    if (currentAttack.signature === 'icicle_uppercut') {
+                        sfx.skillUppercut();
+                        spawnFxSprite('fx_icicle_uppercut', cx, cy - 165, 220, -45);
+                    } else if (currentAttack.signature === 'spring_counter') {
+                        sfx.skillSpring();
+                        bossCoilGuardTimer = 0.55; // Visible spring-coil guard deflect during windup
+                        spawnFxSprite('fx_spring_parry', cx, cy - 165, 215, -30);
+                    } else if (currentAttack.signature === 'thermal_dash') {
+                        sfx.skillUppercut();
+                        spawnFxSprite('fx_thermal_dash', cx, cy - 165, 220, -40);
+                    } else if (currentAttack.signature === 'peppermint_slow') {
+                        sfx.skillSpring();
+                        spawnFxSprite('fx_mint_freeze', cx, cy - 165, 225, -25);
+                    } else {
+                        pixelFx.spawn(frostNovaFx, 0.5, 0.42, 0.85);
+                    }
+                    syncHud();
+                } else {
+                    const normalList = list.filter((a) => !a.signature);
+                    const pool = normalList.length > 0 ? normalList : list;
+                    currentAttack = pool[Math.floor(Math.random() * pool.length)];
+                    bossState = 'windup';
+                    stateTimer = currentAttack.windupSec;
+                    sfx.telegraph();
+                    pixelFx.spawn(exclamationFx, 0.5, 0.2, 0.45);
+                }
             }
         } else if (bossState === 'windup' && currentAttack) {
             stateTimer -= dt * (mintSlowTimer > 0 ? 0.6 : 1);
@@ -976,12 +1228,13 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
 
                 if (springCounterTimer > 0) {
                     springCounterTimer = 0;
+                    frostMeter = Math.min(100, frostMeter + 15);
                     sfx.parry();
                     pixelFx.spawn(parryFx, 0.5, 0.45, 0.65);
-                    spawnPopup('SPRING COUNTER!!', '#4ade80', cx, cy - 220, 36);
+                    spawnFxSprite('fx_spring_parry', cx, cy - 170, 210, -45);
                     bossState = 'open';
                     stateTimer = 1.25;
-                    telegraphText.text = 'COUNTERED!';
+                    telegraphText.text = '';
                     damageBoss(32, true, true);
                 } else {
                     const avoided =
@@ -997,27 +1250,30 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                         exhaustedTimer = 0;
                         lastSyncedStamina = Math.floor(stamina);
                         pixelFx.spawn(parryFx, 0.5, 0.62, 0.5);
-                        spawnPopup('NICE DODGE! +STAMINA', '#38bdf8', cx, cy - 220, 30);
                         bossState = 'open';
                         stateTimer = currentAttack.counterWindowSec;
-                        telegraphText.text = 'HIT NOW!';
+                        telegraphText.text = '';
                         syncHud();
                     } else if (guardTimer > 0) {
-                        const chip = Math.round(currentAttack.damage * 0.3);
+                        const chip =
+                            currentAttack.signature === 'icicle_uppercut'
+                                ? Math.round(currentAttack.damage * 0.42)
+                                : Math.round(currentAttack.damage * 0.3);
                         playerHp = Math.max(0, playerHp - chip);
                         sfx.block();
                         addTrauma(0.2);
-                        spawnPopup(`BLOCKED (-${chip})`, '#cbd5e1', cx, h * 0.68, 24);
                         syncHud();
                     } else {
                         playerHp = Math.max(0, playerHp - currentAttack.damage);
                         combo = 0;
                         playerHitFlash = 0.22;
+                        if (currentAttack.signature === 'peppermint_slow') {
+                            playerChillTimer = 1.6;
+                        }
                         sfx.playerHit();
                         addTrauma(0.55);
                         triggerHitStop(0.06);
                         pixelFx.spawn(bluntHitFx, 0.5, 0.72, 0.45);
-                        spawnPopup(`-${currentAttack.damage}`, '#f87171', cx, h * 0.68, 34);
                         if (playerHp <= 0) {
                             submitLeaderboardSafe(score);
                             syncHud({ runStatus: 'player_ko', bannerText: 'KNOCKED OUT!' });
@@ -1033,7 +1289,10 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                 bossState = 'idle';
                 bossContainer.rotation = 0;
                 bossContainer.scale.set(1, 1);
-                stateTimer = activePhase2()?.idleCooldown ?? Math.max(0.45, idleCooldown - bossIdx * 0.12);
+                stateTimer =
+                    currentAttack?.signature === 'thermal_dash'
+                        ? 0.38
+                        : (activePhase2()?.idleCooldown ?? Math.max(0.45, idleCooldown - bossIdx * 0.12));
             }
         } else if (bossState === 'open') {
             stateTimer -= dt;
@@ -1049,11 +1308,104 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                 stateTimer = bossPhase === 2 ? 0.48 : 0.65;
                 telegraphText.text = '';
             }
+        } else if (bossState === 'final_choice') {
+            const breathe = Math.sin(performance.now() * 0.004) * 5;
+            bossContainer.position.set(cx, cy + 28 + breathe);
+            bossContainer.rotation = Math.sin(performance.now() * 0.0025) * 0.04;
+            bossContainer.scale.set(0.96, 0.94);
+            bossContainer.alpha = 1;
+            bossSprite.tint = 0xe0f2fe;
+        } else if (bossState === 'wedding') {
+            koElapsed += dt;
+            const p = Math.min(1, koElapsed / koDuration);
+            const bounce = Math.abs(Math.sin(koElapsed * 5.2)) * 22;
+            bossContainer.position.set(cx, cy - bounce);
+            bossContainer.rotation = Math.sin(koElapsed * 4.0) * 0.06;
+            bossContainer.scale.set(1.0 + Math.sin(koElapsed * 5.2) * 0.04);
+            bossContainer.alpha = 1;
+            bossSprite.tint = 0xfbcfe8; // Soft warm wedding blush tint
+
+            if (koFxStep === 0 && p >= 0.35) {
+                koFxStep = 1;
+                pixelFx.spawn(confettiFx, 0.35, 0.42, 1.4);
+                pixelFx.spawn(confettiFx, 0.65, 0.42, 1.4);
+            } else if (koFxStep === 1 && p >= 0.7) {
+                koFxStep = 2;
+                pixelFx.spawn(confettiFx, 0.5, 0.35, 1.8);
+                pixelFx.spawn(snowflakeBurstFx, 0.5, 0.4, 1.0);
+            }
+
+            if (koElapsed >= koDuration && pendingKoHud) {
+                const hudPatch = pendingKoHud;
+                pendingKoHud = null;
+                syncHud(hudPatch);
+            }
         } else if (bossState === 'ko') {
-            bossContainer.y -= 90 * dt;
-            bossContainer.rotation += 2.2 * dt;
-            bossContainer.alpha = Math.max(0, stateTimer / 2.0);
-            stateTimer = Math.max(0, stateTimer - dt);
+            koElapsed += dt;
+            const koInfo = BOSS_KO_DATA[bossDef.id] ?? BOSS_KO_DATA.chilly_champ;
+            const floorOffsetY = bossDef.id === 'empress_glacier' ? 75 : 85;
+            const hitDur = 0.24;
+
+            if (koElapsed < hitDur) {
+                // Phase 1: Impact recoil sprite + heavy hit flash & shake
+                if (koFxStep === 0) {
+                    koFxStep = 1;
+                    setBossCustomSprite(koInfo.hit, koInfo.targetH ?? 315);
+                    spawnPixelDebris(cx, cy - 110, koInfo.debris, 22, cy + floorOffsetY + 120);
+                    pixelFx.spawn(cartoonPowFx, 0.5, 0.42, 0.9);
+                }
+                const jitter = (Math.random() - 0.5) * 26;
+                bossContainer.position.set(cx + jitter, cy - 18);
+                bossContainer.rotation = 0;
+                bossContainer.scale.set(1.06, 0.96);
+                bossContainer.alpha = 1;
+                bossSprite.tint = Math.floor(koElapsed * 32) % 2 === 0 ? 0xffffff : 0xf87171;
+            } else {
+                // Phase 2: Swap to KO down sprite, drop to ring floor with 1 bounce, stay visible
+                const downElapsed = koElapsed - hitDur;
+                const dropDur = 0.42;
+                bossSprite.tint = 0xffffff;
+                bossContainer.rotation = 0;
+                bossContainer.alpha = 1;
+
+                if (koFxStep === 1) {
+                    koFxStep = 2;
+                    setBossCustomSprite(koInfo.down, koInfo.targetH ?? 300);
+                    spawnPixelDebris(cx, cy - 60, koInfo.debris, 28, cy + floorOffsetY + 120);
+                    if (bossDef.id === 'chilly_champ' || bossDef.id === 'baron_peppermint' || bossDef.id === 'empress_glacier') {
+                        pixelFx.spawn(iceShatterFx, 0.5, 0.48, 0.95);
+                        pixelFx.spawn(snowflakeBurstFx, 0.5, 0.48, 0.9);
+                    } else if (bossDef.id === 'jack_gift') {
+                        pixelFx.spawn(confettiFx, 0.5, 0.4, 1.8);
+                    } else {
+                        pixelFx.spawn(bluntHitFx, 0.5, 0.52, 0.95);
+                    }
+                }
+
+                if (downElapsed < dropDur) {
+                    const f = downElapsed / dropDur;
+                    const dropY = f * f * floorOffsetY;
+                    bossContainer.position.set(cx, cy + dropY);
+                    bossContainer.scale.set(1.0, 1.0);
+                } else {
+                    const bElapsed = downElapsed - dropDur;
+                    if (koFxStep === 2) {
+                        koFxStep = 3;
+                        addTrauma(0.5);
+                    }
+                    const bounce = bElapsed < 0.24 ? Math.sin((bElapsed / 0.24) * Math.PI) * 18 : 0;
+                    const squash = bElapsed < 0.12 ? Math.sin((bElapsed / 0.12) * Math.PI) * 0.1 : 0;
+                    bossContainer.position.set(cx, cy + floorOffsetY - bounce);
+                    bossContainer.scale.set(1 + squash, 1 - squash);
+                }
+            }
+
+            stateTimer = Math.max(0, koDuration - koElapsed);
+            if (koElapsed >= koDuration && pendingKoHud) {
+                const hudPatch = pendingKoHud;
+                pendingKoHud = null;
+                syncHud(hudPatch);
+            }
         }
 
         // Player gloves positioning & spring aura

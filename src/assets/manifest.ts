@@ -1,5 +1,5 @@
 /**
- * Asset manifest — loads all pixel-art sprites & 4 day/night arenas.
+ * Asset manifest — loads pixel-art sprites, 6 per-boss domains, FX, KO frames, and intro portraits.
  */
 import type { AssetsManifest, UnresolvedAsset } from 'pixi.js';
 
@@ -31,6 +31,26 @@ export const MANIFEST: Manifest = {
                 { alias: 'snowglobe_disguise', src: 'images/snowglobe_disguise.png' },
                 { alias: 'empress_glacier', src: 'images/empress_glacier.png' },
                 { alias: 'empress_glacier_p2', src: 'images/empress_glacier_p2.png' },
+                { alias: 'fx_icicle_uppercut', src: 'images/fx_icicle_uppercut.png' },
+                { alias: 'fx_spring_parry', src: 'images/fx_spring_parry.png' },
+                { alias: 'fx_thermal_dash', src: 'images/fx_thermal_dash.png' },
+                { alias: 'fx_mint_freeze', src: 'images/fx_mint_freeze.png' },
+                { alias: 'ko_hit_chilly_champ', src: 'images/ko_hit_chilly_champ.png' },
+                { alias: 'ko_chilly_champ', src: 'images/ko_chilly_champ.png' },
+                { alias: 'ko_hit_jack_gift', src: 'images/ko_hit_jack_gift.png' },
+                { alias: 'ko_jack_gift', src: 'images/ko_jack_gift.png' },
+                { alias: 'ko_hit_coal_yeti', src: 'images/ko_hit_coal_yeti.png' },
+                { alias: 'ko_coal_yeti', src: 'images/ko_coal_yeti.png' },
+                { alias: 'ko_hit_baron_peppermint', src: 'images/ko_hit_baron_peppermint.png' },
+                { alias: 'ko_baron_peppermint', src: 'images/ko_baron_peppermint.png' },
+                { alias: 'ko_hit_empress_glacier', src: 'images/ko_hit_empress_glacier.png' },
+                { alias: 'ko_empress_glacier', src: 'images/ko_empress_glacier.png' },
+                { alias: 'baki_coal_yeti', src: 'images/baki_coal_yeti.png' },
+                { alias: 'baki_jack_gift', src: 'images/baki_jack_gift.png' },
+                { alias: 'baki_baron_peppermint', src: 'images/baki_baron_peppermint.png' },
+                { alias: 'baki_empress_glacier', src: 'images/baki_empress_glacier.png' },
+                { alias: 'baki_chilly_champ', src: 'images/baki_chilly_champ.png' },
+                { alias: 'baki_group_lineup', src: 'images/baki_group_lineup.png' },
             ],
         },
         {

@@ -347,14 +347,15 @@ export class PixelFxLayer {
             const item = this.active[i];
             item.age += dt;
             item.fx.update(dt);
-            if (item.fx.done || item.age >= item.ttl) {
+            const isDone = typeof item.fx.done === 'function' ? item.fx.done() : Boolean(item.fx.done);
+            if (isDone || item.age >= item.ttl) {
                 this.active.splice(i, 1);
             }
         }
 
         clearFrame(this.frontFrame);
         for (const item of this.active) {
-            item.fx.draw(this.frontFrame, 'front');
+            item.fx.draw(this.frontFrame);
         }
         composite(this.frontFrame, this.frontImgData.data, null);
         this.frontCtx.putImageData(this.frontImgData, 0, 0);
