@@ -17,11 +17,18 @@ async function boot() {
     //    that the RUN host answered. Never throws (local dev outside the host).
     await initSdk();
 
-    // 2. ADAPT: load persisted progress before first render, so the first
-    //    screen can reflect real progress instead of popping in after a beat.
-    //    Add the rundot-feature-save system and call saveSystem.load() here
-    //    (one read of RundotGameAPI.appStorage). If the game is localized,
-    //    restore the language here too — before any UI renders.
+    // 2. Load persisted best score before first render (never throws outside host).
+    if (sdkReady()) {
+        try {
+            const rawBest = await RundotGameAPI.appStorage.getItem('snow_surprise_best');
+            const parsed = rawBest ? Number.parseInt(rawBest, 10) : 0;
+            if (Number.isFinite(parsed) && parsed > 0) {
+                store.patch({ bestScore: parsed });
+            }
+        } catch (err) {
+            console.warn('[Main] failed to load bestScore', err);
+        }
+    }
 
     // 3. Mount React. `phase` starts at 'loading', so this paints the
     //    loading screen (progress bar at 0%).

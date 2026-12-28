@@ -57,3 +57,8 @@ When building animations, intros, VFX, or scenes based on a reference video/imag
    - **Pixel Crispness & Palette:** clean pixel edges, consistent contrast/colors.
    - **Motion & VFX:** speedlines, flashes, screen shake, text/banner placement.
 5. **Iterate with a Stop Condition:** Fix only the failing items and re-check. Stop when **all 4 criteria PASS**, or after **3–5 iterations** (if further fixes require spending more `rundot` credits, ask the user before generating more assets).
+
+## 6. Persistent Memory (Obsidian Vault)
+- Whenever saving project decisions, status updates, bug fixes, or session takeaways to the Obsidian vault, **use the global `obsidian-memory` skill** (`C:\Users\nguye\.gemini\config\skills\obsidian-memory\SKILL.md`).
+- **Target Vault Folder:** `C:\Users\nguye\OneDrive\Documents\Obsidian Vault\02 - DevGame\Snow Surprise (RUN Winter Jam)\`
+- **Rules:** Distill high-signal facts only; update canonical notes in place (no duplicates); explicitly mark replaced facts `Superseded (YYYY-MM-DD): <reason>`; write UTF-8 directly for long notes or Windows paths; never store secrets.

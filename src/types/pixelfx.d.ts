@@ -28,6 +28,10 @@ declare module 'pixelfx' {
         reach?: number;
         height?: number;
         count?: number;
+        stars?: string[];
+        stone?: string | boolean;
+        core?: string[];
+        shafts?: number;
     }
 
     export type FxModule = Record<string, unknown>;

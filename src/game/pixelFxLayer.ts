@@ -34,6 +34,9 @@ interface ActiveFx {
     fx: FxInstance;
     ttl: number;
     age: number;
+    stopping: boolean;
+    stopAge: number;
+    layer: 'back' | 'front';
 }
 
 interface SnowFlake {
@@ -94,13 +97,22 @@ export class PixelFxLayer {
     private readonly backTexture: Texture;
     private readonly flakes: SnowFlake[] = [];
 
-    private readonly frontFrame = createFrame(FX_W, FX_H);
+    private readonly fxBackFrame = createFrame(FX_W, FX_H);
+    private readonly fxFrontFrame = createFrame(FX_W, FX_H);
+    private readonly fxBackCanvas: HTMLCanvasElement;
+    private readonly fxBackCtx: CanvasRenderingContext2D;
+    private readonly fxBackImgData: ImageData;
+    private readonly fxBackTexture: Texture;
+    public readonly fxBackSprite: Sprite;
+
     private readonly frontCanvas: HTMLCanvasElement;
     private readonly frontCtx: CanvasRenderingContext2D;
     private readonly frontImgData: ImageData;
     private readonly frontTexture: Texture;
 
     private active: ActiveFx[] = [];
+    private fxBackDirty = false;
+    private fxFrontDirty = false;
     private elapsed = 0;
     private domain: DomainFxId = 'chilly_champ';
     private offResize: () => void;
@@ -118,6 +130,20 @@ export class PixelFxLayer {
         this.backSprite = new Sprite(this.backTexture);
         this.backSprite.eventMode = 'none';
         backParent.addChild(this.backSprite);
+
+        // Optional back pixelfx layer (320x180) behind fighters
+        this.fxBackCanvas = document.createElement('canvas');
+        this.fxBackCanvas.width = FX_W;
+        this.fxBackCanvas.height = FX_H;
+        const fbCtx = this.fxBackCanvas.getContext('2d');
+        if (!fbCtx) throw new Error('Could not create 2D context for PixelFxLayer fxBack');
+        this.fxBackCtx = fbCtx;
+        this.fxBackImgData = this.fxBackCtx.createImageData(FX_W, FX_H);
+        this.fxBackTexture = Texture.from(this.fxBackCanvas);
+        this.fxBackTexture.source.scaleMode = 'nearest';
+        this.fxBackSprite = new Sprite(this.fxBackTexture);
+        this.fxBackSprite.eventMode = 'none';
+        backParent.addChild(this.fxBackSprite);
 
         for (let i = 0; i < 85; i++) {
             const big = i % 5 === 0;
@@ -154,6 +180,8 @@ export class PixelFxLayer {
             const h = stage.height;
             this.backSprite.width = w;
             this.backSprite.height = h;
+            this.fxBackSprite.width = w;
+            this.fxBackSprite.height = h;
             this.frontSprite.width = w;
             this.frontSprite.height = h;
         };
@@ -167,7 +195,14 @@ export class PixelFxLayer {
     }
 
     /** Spawn a one-shot pixel effect at normalized screen coords (0..1). */
-    spawn(mod: FxModule, normX: number, normY: number, ttl = 1.0, opts: FxOptions = {}): void {
+    spawn(
+        mod: FxModule,
+        normX: number,
+        normY: number,
+        ttl = 1.0,
+        opts: FxOptions = {},
+        layer: 'back' | 'front' = 'front'
+    ): void {
         if (this.active.length >= MAX_ACTIVE_FX) {
             this.active.shift();
         }
@@ -177,7 +212,24 @@ export class PixelFxLayer {
             seed: Math.floor(Math.random() * 99999),
             ...opts,
         });
-        this.active.push({ fx, ttl, age: 0 });
+        this.active.push({ fx, ttl, age: 0, stopping: false, stopAge: 0, layer });
+    }
+
+    /** Immediately clear all active pixelfx bursts and flush both canvases. */
+    clearFx(): void {
+        this.active.length = 0;
+        if (this.fxBackDirty) {
+            clearFrame(this.fxBackFrame);
+            this.fxBackCtx.clearRect(0, 0, FX_W, FX_H);
+            this.fxBackTexture.source.update();
+            this.fxBackDirty = false;
+        }
+        if (this.fxFrontDirty) {
+            clearFrame(this.fxFrontFrame);
+            this.frontCtx.clearRect(0, 0, FX_W, FX_H);
+            this.frontTexture.source.update();
+            this.fxFrontDirty = false;
+        }
     }
 
     update(dt: number): void {
@@ -342,31 +394,72 @@ export class PixelFxLayer {
         }
         this.backTexture.source.update();
 
-        // Update & draw pixelfx combat bursts
+        // Update & draw pixelfx combat bursts (back + front 320x180 frames)
+        let hasBack = false;
+        let hasFront = false;
         for (let i = this.active.length - 1; i >= 0; i--) {
             const item = this.active[i];
             item.age += dt;
+            if (!item.stopping && item.age >= item.ttl) {
+                item.stopping = true;
+                item.stopAge = 0;
+                const stopFn = (item.fx as unknown as { stop?: () => void }).stop;
+                if (typeof stopFn === 'function') stopFn.call(item.fx);
+            }
+            if (item.stopping) {
+                item.stopAge += dt;
+            }
             item.fx.update(dt);
             const isDone = typeof item.fx.done === 'function' ? item.fx.done() : Boolean(item.fx.done);
-            if (isDone || item.age >= item.ttl) {
+            if (isDone || (item.stopping && item.stopAge >= 0.3)) {
                 this.active.splice(i, 1);
+            } else if (item.layer === 'back') {
+                hasBack = true;
+            } else {
+                hasFront = true;
             }
         }
 
-        clearFrame(this.frontFrame);
-        for (const item of this.active) {
-            item.fx.draw(this.frontFrame);
+        if (hasBack) {
+            clearFrame(this.fxBackFrame);
+            for (const item of this.active) {
+                if (item.layer === 'back') item.fx.draw(this.fxBackFrame);
+            }
+            composite(this.fxBackFrame, this.fxBackImgData.data, null);
+            this.fxBackCtx.putImageData(this.fxBackImgData, 0, 0);
+            this.fxBackTexture.source.update();
+            this.fxBackDirty = true;
+        } else if (this.fxBackDirty) {
+            clearFrame(this.fxBackFrame);
+            this.fxBackCtx.clearRect(0, 0, FX_W, FX_H);
+            this.fxBackTexture.source.update();
+            this.fxBackDirty = false;
         }
-        composite(this.frontFrame, this.frontImgData.data, null);
-        this.frontCtx.putImageData(this.frontImgData, 0, 0);
-        this.frontTexture.source.update();
+
+        if (hasFront) {
+            clearFrame(this.fxFrontFrame);
+            for (const item of this.active) {
+                if (item.layer === 'front') item.fx.draw(this.fxFrontFrame);
+            }
+            composite(this.fxFrontFrame, this.frontImgData.data, null);
+            this.frontCtx.putImageData(this.frontImgData, 0, 0);
+            this.frontTexture.source.update();
+            this.fxFrontDirty = true;
+        } else if (this.fxFrontDirty) {
+            clearFrame(this.fxFrontFrame);
+            this.frontCtx.clearRect(0, 0, FX_W, FX_H);
+            this.frontTexture.source.update();
+            this.fxFrontDirty = false;
+        }
     }
 
     destroy(): void {
         this.offResize();
         this.backSprite.destroy();
+        this.fxBackSprite.destroy();
         this.frontSprite.destroy();
         this.backTexture.destroy(true);
+        this.fxBackTexture.destroy(true);
         this.frontTexture.destroy(true);
     }
 }

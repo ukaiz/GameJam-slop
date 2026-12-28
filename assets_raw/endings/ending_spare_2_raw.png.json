@@ -1,0 +1,13 @@
+{
+  "generationId": "e1ae32d9-9406-4eb4-a5ae-9a4824539bb7",
+  "prompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 cinematic medium close-up. ROLE: ending scene CG frame 2 (Spare \u0026 Marry). SUBJECT: Continuing directly from ending_spare_1_raw.png, Empress Glacier (long white-cyan hair, plum bodice, translucent cyan frost drapes, crystalline antler crown) gently takes the heroic boxer\u0027s offered hand; her icy expression softens into a warm surprised blush and small smile as glowing snowflakes around her crown melt into soft golden-pink sparkles. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png palette (deep indigo sky transitioning to soft peach-pink and cyan aurora, icy cyan highlights, plum and warm cream accents), clean pixel clusters, limited color ramps, warm rim lighting on their joined hands. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "model": "gemini-3.1-flash-image-preview",
+  "seed": 807751351,
+  "imageUrl": "https://storage.googleapis.com/venus-app-a037a.firebasestorage.app/h5-imagegen/P6C0nZamA7yDewqOkOaY/CntiA2w0wcabdNswc8CC6UAu6h72/f682f96b-30e2-46a2-89f9-b90f1ee8add5.png",
+  "requestPrompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 cinematic medium close-up. ROLE: ending scene CG frame 2 (Spare \u0026 Marry). SUBJECT: Continuing directly from ending_spare_1_raw.png, Empress Glacier (long white-cyan hair, plum bodice, translucent cyan frost drapes, crystalline antler crown) gently takes the heroic boxer\u0027s offered hand; her icy expression softens into a warm surprised blush and small smile as glowing snowflakes around her crown melt into soft golden-pink sparkles. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png palette (deep indigo sky transitioning to soft peach-pink and cyan aurora, icy cyan highlights, plum and warm cream accents), clean pixel clusters, limited color ramps, warm rim lighting on their joined hands. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "aspectRatio": "16:9",
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "outputPath": "assets_raw\\endings\\ending_spare_2_raw.png",
+  "status": "saved",
+  "sha256": "5972fc0d48862b6abe98ac6f73a020822450c5acec6d7dd942fa8bbee3f1bdd2"
+}

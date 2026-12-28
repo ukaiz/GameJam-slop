@@ -13,7 +13,8 @@ import { createPixiApp } from './pixiApp.ts';
 import { createStage, type Stage } from './stage.ts';
 import { createBoxingScene, type Scene } from './boxingScene.ts';
 import { createIntroScene } from './introScene.ts';
-import { store, useStore } from '../state/store.ts';
+import { createOutroScene } from './outroScene.ts';
+import { store, useStore, type OutroBranch } from '../state/store.ts';
 
 export default function GameCanvas() {
     const hostRef = useRef<HTMLDivElement | null>(null);
@@ -35,14 +36,52 @@ export default function GameCanvas() {
             // Design-resolution stage: scenes position in design units, not
             // pixels, so layout is proportional on every device (stage.ts).
             stage = createStage(app);
-            // Play exact-match Baki boss intro while introActive is true; otherwise jump straight to fight.
+            // Play dramatic boss lineup intro while introActive is true; otherwise jump straight to fight.
             let unsubIntro: (() => void) | null = null;
+            let unsubOutro: (() => void) | null = null;
+            let currentOutro: OutroBranch | null = store.get().outroActive;
+            let holdingVictoryFrame = false;
+
+            const watchOutro = () => {
+                unsubOutro?.();
+                unsubOutro = store.subscribe(() => {
+                    if (disposed) return;
+                    const s = store.get();
+                    const nextOutro = s.outroActive;
+                    if (nextOutro === currentOutro) {
+                        if (holdingVictoryFrame && nextOutro === null && s.runStatus !== 'victory') {
+                            holdingVictoryFrame = false;
+                            try { scene?.destroy(); } catch { /* already destroyed */ }
+                            scene = createBoxingScene(app, stage!);
+                        }
+                        return;
+                    }
+                    const prevOutro = currentOutro;
+                    currentOutro = nextOutro;
+                    if (nextOutro) {
+                        holdingVictoryFrame = false;
+                        try { scene?.destroy(); } catch { /* already destroyed */ }
+                        scene = createOutroScene(app, stage!, nextOutro, () => {
+                            store.patch({ outroActive: null });
+                        });
+                    } else if (prevOutro && s.runStatus === 'victory') {
+                        // Keep the final cutscene frame visible behind Hud's victory/score/retry box.
+                        holdingVictoryFrame = true;
+                    } else {
+                        holdingVictoryFrame = false;
+                        try { scene?.destroy(); } catch { /* already destroyed */ }
+                        scene = createBoxingScene(app, stage!);
+                    }
+                });
+            };
+
             const startFight = () => {
                 if (disposed) return;
                 unsubIntro?.();
                 unsubIntro = null;
                 try { scene?.destroy(); } catch { /* already destroyed */ }
                 scene = createBoxingScene(app, stage!);
+                watchOutro();
             };
 
             if (store.get().introActive) {
@@ -52,8 +91,14 @@ export default function GameCanvas() {
                 scene = createIntroScene(app, stage, () => {
                     store.patch({ introActive: false });
                 });
+            } else if (currentOutro) {
+                scene = createOutroScene(app, stage, currentOutro, () => {
+                    store.patch({ outroActive: null });
+                });
+                watchOutro();
             } else {
                 scene = createBoxingScene(app, stage);
+                watchOutro();
             }
             // Respect a pause that landed while the canvas was initializing.
             if (store.get().paused) app.ticker.stop();

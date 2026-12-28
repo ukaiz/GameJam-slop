@@ -1,0 +1,13 @@
+{
+  "generationId": "2849b2f0-e3e9-4935-ba72-d4327bf53ebf",
+  "prompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 cinematic shot. ROLE: ending scene CG frame 1 (Spare \u0026 Marry). SUBJECT: On a cracked frozen glacial citadel arena beneath a glowing cyan and violet aurora sky, the heroic boxer from player_portrait.png stands on the left lowering his red boxing gloves and extending an open hand in peace toward Empress Glacier (from empress_glacier_p2.png) who sits/kneels exhausted on the right in her plum bodice, cyan translucent frost drapes, long white-cyan hair, and crystalline antler crown, looking up in quiet surprise. ART DIRECTION: crisp authentic 16-bit pixel art matching the reference sprites and domain_empress_glacier_p2.png palette (deep indigo, icy cyan, teal, plum accents, soft pale pink aurora glow beginning to warm the horizon), clean pixel clusters, limited color ramps, top-left cool moonlight with gentle warm rim highlight on their hands. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "model": "gemini-3.1-flash-image-preview",
+  "seed": 1205641389,
+  "imageUrl": "https://storage.googleapis.com/venus-app-a037a.firebasestorage.app/h5-imagegen/P6C0nZamA7yDewqOkOaY/CntiA2w0wcabdNswc8CC6UAu6h72/93ffc193-e7cb-4586-8b3b-733f527c379f.png",
+  "requestPrompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 cinematic shot. ROLE: ending scene CG frame 1 (Spare \u0026 Marry). SUBJECT: On a cracked frozen glacial citadel arena beneath a glowing cyan and violet aurora sky, the heroic boxer from player_portrait.png stands on the left lowering his red boxing gloves and extending an open hand in peace toward Empress Glacier (from empress_glacier_p2.png) who sits/kneels exhausted on the right in her plum bodice, cyan translucent frost drapes, long white-cyan hair, and crystalline antler crown, looking up in quiet surprise. ART DIRECTION: crisp authentic 16-bit pixel art matching the reference sprites and domain_empress_glacier_p2.png palette (deep indigo, icy cyan, teal, plum accents, soft pale pink aurora glow beginning to warm the horizon), clean pixel clusters, limited color ramps, top-left cool moonlight with gentle warm rim highlight on their hands. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "aspectRatio": "16:9",
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "outputPath": "assets_raw\\endings\\ending_spare_1_raw.png",
+  "status": "saved",
+  "sha256": "81cfa3f05325cafbc4aea19b962540b3b680e45579176a83cf6a4d5476d4929f"
+}

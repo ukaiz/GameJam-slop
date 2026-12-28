@@ -1,6 +1,6 @@
 /**
- * Baki Meme Template — Exact-Match Pixel Boss Intro Scene (14.35s)
- * Clean, zero-shake rebuild matching assets_raw/ref/video/Baki meme Template.mp4:
+ * Dramatic Meme Template — Exact-Match Pixel Boss Intro Scene (14.35s)
+ * Clean, zero-shake rebuild matching assets_raw/ref/video/Dramatic meme Template.mp4:
  *   0.00 -  5.23s : Shot 1 — Group lineup (fixed zoom, pure sub-pixel horizontal pan, dy=0)
  *   5.23          : Hard cut into Shot 2 (no flash, no punch zoom, no shake)
  *   5.23 -  6.93s : Shot 2 — Coal-Crusher Yeti (100% static still)
@@ -36,18 +36,18 @@ interface ShotSpec {
 }
 
 const PORTRAIT_SHOTS: ShotSpec[] = [
-    { primary: 'baki_coal_yeti', fallback: 'coal_yeti', tint: [226, 232, 240], start: 5.23, end: 6.93 },
-    { primary: 'baki_jack_gift', fallback: 'jack_gift', tint: [241, 245, 249], start: 7.60, end: 8.63 },
+    { primary: 'intro_coal_yeti', fallback: 'coal_yeti', tint: [226, 232, 240], start: 5.23, end: 6.93 },
+    { primary: 'intro_jack_gift', fallback: 'jack_gift', tint: [241, 245, 249], start: 7.60, end: 8.63 },
     {
-        primary: 'baki_baron_peppermint',
+        primary: 'intro_baron_peppermint',
         fallback: 'baron_peppermint',
         tint: [226, 232, 240],
         start: 9.10,
         end: 10.47,
         rightShadow: true,
     },
-    { primary: 'baki_chilly_champ', fallback: 'chilly_champ', tint: [219, 234, 254], start: 10.93, end: 12.30 },
-    { primary: 'baki_empress_glacier', fallback: 'empress_glacier_p2', tint: [226, 232, 240], start: 12.77, end: TOTAL_DURATION },
+    { primary: 'intro_chilly_champ', fallback: 'chilly_champ', tint: [219, 234, 254], start: 10.93, end: 12.30 },
+    { primary: 'intro_empress_glacier', fallback: 'empress_glacier_p2', tint: [226, 232, 240], start: 12.77, end: TOTAL_DURATION },
 ];
 
 const BASE_W = 1280;
@@ -187,7 +187,7 @@ export function createIntroScene(
 
     root.addChild(bg, groupSprite, shotA, shotB);
 
-    const rawGroup = getTex('baki_group_lineup', 'baki_chilly_champ');
+    const rawGroup = getTex('intro_group_lineup', 'intro_chilly_champ');
     const groupAsset = makeLinearGroupTexture(rawGroup);
     groupSprite.texture = groupAsset.texture;
     groupSprite.roundPixels = false;
@@ -204,9 +204,11 @@ export function createIntroScene(
     const rendererInternal = app.renderer as unknown as { _roundPixels?: 0 | 1 };
     const savedRoundPixels = rendererInternal._roundPixels ?? 1;
     const setRoundPixels = (val: 0 | 1) => {
-        if (rendererInternal._roundPixels !== undefined && rendererInternal._roundPixels !== val) {
-            rendererInternal._roundPixels = val;
-        }
+        try {
+            if (rendererInternal && rendererInternal._roundPixels !== undefined && rendererInternal._roundPixels !== val) {
+                rendererInternal._roundPixels = val;
+            }
+        } catch { /* ignore if renderer internals differ */ }
     };
     setRoundPixels(0);
 
@@ -216,7 +218,7 @@ export function createIntroScene(
     let finished = false;
     let destroyed = false;
 
-    const introAudio = typeof Audio !== 'undefined' ? new Audio('audio/intro_baki_theme.mp3') : null;
+    const introAudio = typeof Audio !== 'undefined' ? new Audio('audio/intro_theme.mp3') : null;
     if (introAudio) {
         introAudio.preload = 'auto';
         introAudio.loop = false;

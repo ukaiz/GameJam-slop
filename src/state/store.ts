@@ -11,16 +11,19 @@ export type StolenSkillId =
     | 'peppermint_slow';
 
 export type RunStatus = 'intro' | 'fighting' | 'boss_ko' | 'player_ko' | 'final_choice' | 'victory';
+export type OutroBranch = 'finish_empress' | 'spare_empress';
 
 export interface AppState {
     phase: 'loading' | 'menu' | 'playing';
     introActive: boolean;
+    outroActive: OutroBranch | null;
+    hasActiveRun: boolean;
     loadProgress: number;
     paused: boolean;
     muted: boolean;
 
     // Boxing HUD state
-    bossIndex: number; // 0, 1, 2
+    bossIndex: number; // 0..4 (5 bosses)
     bossName: string;
     bossSubtitle: string;
     bossHp: number;
@@ -28,6 +31,7 @@ export interface AppState {
     bossEnergy: number; // 0..100
     bossEnergySkill: string;
     bossArmor: boolean;
+    bossCoilGuardActive: boolean;
     bossPhase: 1 | 2;
 
     playerHp: number;
@@ -35,6 +39,12 @@ export interface AppState {
     stamina: number; // integer pips 0..maxStamina
     maxStamina: number;
     exhausted: boolean;
+    dodgeReady: boolean;
+    guardReady: boolean;
+    jabReady: boolean;
+    springActive: boolean;
+    mintSlowActive: boolean;
+    playerChillActive: boolean;
     frostMeter: number; // 0..100
     combo: number;
     score: number;
@@ -53,6 +63,8 @@ const listeners = new Set<() => void>();
 let state: AppState = {
     phase: 'loading',
     introActive: true,
+    outroActive: null,
+    hasActiveRun: false,
     loadProgress: 0,
     paused: false,
     muted: false,
@@ -60,11 +72,12 @@ let state: AppState = {
     bossIndex: 0,
     bossName: 'CHILLY CHAMP',
     bossSubtitle: 'Snowman in Disguise',
-    bossHp: 100,
-    bossMaxHp: 100,
+    bossHp: 120,
+    bossMaxHp: 120,
     bossEnergy: 0,
     bossEnergySkill: 'ICICLE UPPERCUT',
     bossArmor: false,
+    bossCoilGuardActive: false,
     bossPhase: 1,
 
     playerHp: 100,
@@ -72,6 +85,12 @@ let state: AppState = {
     stamina: 5,
     maxStamina: 5,
     exhausted: false,
+    dodgeReady: true,
+    guardReady: true,
+    jabReady: true,
+    springActive: false,
+    mintSlowActive: false,
+    playerChillActive: false,
     frostMeter: 0,
     combo: 0,
     score: 0,

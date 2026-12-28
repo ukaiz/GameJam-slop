@@ -2,6 +2,7 @@
  * In-game HUD & Touch/Click Arcade Controls — crisp pixel-framed battle boxes
  * with reactive player portrait, segmented HP/Frost bars, and skill cards.
  */
+import { useEffect } from 'react';
 import { dispatchBoxingAction } from '../game/boxingScene.ts';
 import { store, useStore } from '../state/store.ts';
 
@@ -21,6 +22,14 @@ export default function Hud() {
     const stamina = useStore((s) => s.stamina);
     const maxStamina = useStore((s) => s.maxStamina);
     const exhausted = useStore((s) => s.exhausted);
+    const dodgeReady = useStore((s) => s.dodgeReady);
+    const guardReady = useStore((s) => s.guardReady);
+    const jabReady = useStore((s) => s.jabReady);
+    const springActive = useStore((s) => s.springActive);
+    const mintSlowActive = useStore((s) => s.mintSlowActive);
+    const playerChillActive = useStore((s) => s.playerChillActive);
+    const bossCoilGuardActive = useStore((s) => s.bossCoilGuardActive);
+    const runTimeSec = useStore((s) => s.runTimeSec);
     const frostMeter = useStore((s) => s.frostMeter);
     const combo = useStore((s) => s.combo);
     const score = useStore((s) => s.score);
@@ -32,6 +41,32 @@ export default function Hud() {
     const newlyStolenSkill = useStore((s) => s.newlyStolenSkill);
     const paused = useStore((s) => s.paused);
     const muted = useStore((s) => s.muted);
+
+    const handleRetry = () => {
+        if (runStatus === 'victory') {
+            // GameCanvas holds the final outro frame until runStatus leaves 'victory',
+            // then mounts a fresh boxingScene cleanly.
+            store.patch({ runStatus: 'intro' });
+        } else {
+            dispatchBoxingAction('restart');
+        }
+    };
+
+    useEffect(() => {
+        if (runStatus !== 'victory') return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                e.preventDefault();
+                store.patch({ runStatus: 'intro' });
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [runStatus]);
+
+    const mins = Math.floor(runTimeSec / 60);
+    const secs = Math.floor(runTimeSec % 60);
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
     const bossPct = bossMaxHp > 0 ? Math.max(0, (bossHp / bossMaxHp) * 100) : 0;
     const playerPct = playerMaxHp > 0 ? Math.max(0, (playerHp / playerMaxHp) * 100) : 0;
@@ -50,8 +85,16 @@ export default function Hud() {
                         SCORE {score.toLocaleString()} {combo > 1 ? `· ${combo}x` : ''}
                     </div>
                     <div className="text-[11px] font-bold text-slate-300">
-                        RND {bossIndex + 1}/5 · BEST {bestScore.toLocaleString()}
+                        RND {bossIndex + 1}/5 · {timeStr} · BEST {bestScore.toLocaleString()}
                     </div>
+                    {(springActive || mintSlowActive || playerChillActive || bossCoilGuardActive) && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                            {springActive && <span className="border border-emerald-300 bg-emerald-500/30 px-1 text-[9px] font-black text-emerald-200">PARRY READY</span>}
+                            {mintSlowActive && <span className="border border-teal-300 bg-teal-500/30 px-1 text-[9px] font-black text-teal-200">MINT SLOW</span>}
+                            {playerChillActive && <span className="border border-cyan-300 bg-cyan-500/30 px-1 text-[9px] font-black text-cyan-200">CHILLED</span>}
+                            {bossCoilGuardActive && <span className="border border-amber-300 bg-amber-500/30 px-1 text-[9px] font-black text-amber-200">COIL GUARD</span>}
+                        </div>
+                    )}
                     <div
                         className={`text-[10px] font-bold tracking-wider uppercase ${
                             bossPhase === 2 ? 'text-fuchsia-300' : 'text-cyan-300/90'
@@ -120,7 +163,7 @@ export default function Hud() {
                     <button
                         type="button"
                         className="pointer-events-auto border-2 border-slate-400 bg-[#050814]/90 px-3 py-1.5 text-xs font-black text-slate-100 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
-                        onClick={() => store.patch({ phase: 'menu' })}
+                        onClick={() => store.patch({ phase: 'menu', paused: true, hasActiveRun: true })}
                     >
                         MENU
                     </button>
@@ -128,7 +171,11 @@ export default function Hud() {
             </div>
 
             {/* Center Intro / Boss KO / Victory / Player KO Overlays */}
-            <div className="flex flex-col items-center justify-center px-4 text-center">
+            <div
+                className={`flex flex-1 flex-col items-center px-4 text-center ${
+                    runStatus === 'final_choice' ? 'justify-end pb-2' : 'justify-center'
+                }`}
+            >
                 {runStatus === 'intro' && bannerText && (
                     <div className="border-4 border-white bg-[#050814]/95 px-6 py-3 shadow-[6px_6px_0_#020617]">
                         <p className="text-lg sm:text-2xl font-black tracking-wider text-amber-300 uppercase">
@@ -138,19 +185,27 @@ export default function Hud() {
                 )}
 
                 {runStatus === 'boss_ko' && (
-                    <div className="pointer-events-auto max-w-md border-4 border-white bg-[#050814]/95 p-5 shadow-[8px_8px_0_#020617]">
-                        <p className="text-2xl font-black text-amber-300">* {bannerText}</p>
-                        {newlyStolenSkill && (
-                            <div className="mt-3 border-2 border-sky-400 bg-sky-950/80 p-3">
-                                <p className="text-xs font-black uppercase tracking-widest text-sky-300">
-                                    SKILL STOLEN!
-                                </p>
-                                <p className="mt-1 text-sm font-black text-white">{newlyStolenSkill}</p>
-                            </div>
-                        )}
+                    <div className="pointer-events-auto max-w-md border-4 border-white/90 bg-[#050814]/35 p-5 shadow-[8px_8px_0_rgba(2,6,23,0.45)]">
+                        <p className="text-2xl font-black text-amber-300 drop-shadow-[0_2px_0_#020617]">* {bannerText}</p>
+                        {newlyStolenSkill && (() => {
+                            const [skillTitle, skillDesc] = newlyStolenSkill.split(' — ');
+                            return (
+                                <div className="mt-3 border-2 border-sky-400/90 bg-sky-950/40 p-3">
+                                    <p className="text-xs font-black uppercase tracking-widest text-sky-300 drop-shadow-[0_1px_0_#020617]">
+                                        SKILL STOLEN!
+                                    </p>
+                                    <p className="mt-1 text-sm font-black text-white drop-shadow-[0_1px_0_#020617]">{skillTitle}</p>
+                                    {skillDesc && (
+                                        <p className="mt-1 text-xs font-bold leading-snug text-cyan-200 drop-shadow-[0_1px_0_#020617]">
+                                            {skillDesc}
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })()}
                         <button
                             type="button"
-                            className="mt-4 w-full border-2 border-white bg-sky-400 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_#020617] active:translate-y-0.5"
+                            className="mt-4 w-full border-2 border-white bg-sky-400/90 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-sky-300"
                             onClick={() => dispatchBoxingAction('next_boss')}
                         >
                             NEXT BOSS [SPACE] →
@@ -159,30 +214,30 @@ export default function Hud() {
                 )}
 
                 {runStatus === 'final_choice' && (
-                    <div className="pointer-events-auto max-w-lg border-4 border-pink-300 bg-[#050814]/95 p-6 shadow-[8px_8px_0_#020617]">
-                        <p className="text-xl sm:text-2xl font-black tracking-wide text-cyan-200 uppercase">
+                    <div className="pointer-events-auto max-w-lg px-6 py-4">
+                        <p className="text-xl sm:text-2xl font-black tracking-wide text-cyan-200 uppercase drop-shadow-[0_2px_0_#020617]">
                             * EMPRESS GLACIER IS DEFEATED
                         </p>
-                        <p className="mt-2 text-xs sm:text-sm font-bold text-slate-300">
+                        <p className="mt-2 text-xs sm:text-sm font-bold text-slate-100 drop-shadow-[0_2px_0_#020617]">
                             Her crystal crown slips off. Choose her fate:
                         </p>
                         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <button
                                 type="button"
-                                className="border-2 border-white bg-rose-500 px-4 py-3 text-sm font-black text-white shadow-[4px_4px_0_#020617] active:translate-y-0.5 hover:bg-rose-400"
+                                className="border-2 border-white bg-rose-500/90 px-4 py-3 text-sm font-black text-white shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-rose-400"
                                 onClick={() => dispatchBoxingAction('finish_empress')}
                             >
-                                ⚔ FINISH HER!
+                                FINISH HER!
                                 <span className="block text-[10px] font-bold text-rose-100 mt-0.5">
                                     Shatter the Crown
                                 </span>
                             </button>
                             <button
                                 type="button"
-                                className="border-2 border-white bg-pink-400 px-4 py-3 text-sm font-black text-slate-950 shadow-[4px_4px_0_#020617] active:translate-y-0.5 hover:bg-pink-300"
+                                className="border-2 border-white bg-pink-400/90 px-4 py-3 text-sm font-black text-slate-950 shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-pink-300"
                                 onClick={() => dispatchBoxingAction('spare_empress')}
                             >
-                                ♥ SPARE &amp; MARRY
+                                SPARE
                                 <span className="block text-[10px] font-bold text-pink-950 mt-0.5">
                                     A Happy Winter Life
                                 </span>
@@ -192,39 +247,22 @@ export default function Hud() {
                 )}
 
                 {(runStatus === 'player_ko' || runStatus === 'victory') && (
-                    <div
-                        className={`pointer-events-auto max-w-md border-4 bg-[#050814]/95 p-6 shadow-[8px_8px_0_#020617] ${
-                            runStatus === 'victory' && newlyStolenSkill?.includes('MARRIED')
-                                ? 'border-pink-300'
-                                : 'border-amber-300'
-                        }`}
-                    >
-                        <p
-                            className={`text-2xl sm:text-3xl font-black ${
-                                runStatus === 'victory' && newlyStolenSkill?.includes('MARRIED')
-                                    ? 'text-pink-300'
-                                    : 'text-amber-300'
-                            }`}
-                        >
-                            {runStatus === 'victory'
-                                ? newlyStolenSkill?.includes('MARRIED')
-                                    ? '♥ HAPPILY EVER AFTER!'
-                                    : '* SNOW SURPRISE CHAMPION!'
-                                : '* KNOCKED OUT!'}
+                    <div className="pointer-events-auto w-full max-w-md border-4 border-white/90 bg-[#050814]/85 px-6 py-5 shadow-[8px_8px_0_rgba(2,6,23,0.65)]">
+                        <p className="text-xl font-black tracking-wider text-amber-300 uppercase drop-shadow-[0_2px_0_#020617]">
+                            {runStatus === 'victory' ? '* VICTORY!' : '* KNOCKED OUT!'}
                         </p>
-                        {runStatus === 'victory' && bannerText && (
-                            <p className="mt-2 text-xs sm:text-sm font-bold text-slate-200">
-                                {bannerText}
+                        <div className="mt-3 border-2 border-sky-400/90 bg-sky-950/45 px-4 py-3">
+                            <p className="text-lg font-black text-white tabular-nums drop-shadow-[0_2px_0_#020617]">
+                                FINAL SCORE: {score.toLocaleString()}
                             </p>
-                        )}
-                        <p className="mt-2 text-lg font-black text-white">
-                            FINAL SCORE: {score.toLocaleString()}
-                        </p>
-                        <p className="text-xs font-bold text-slate-400">BEST: {bestScore.toLocaleString()}</p>
+                            <p className="mt-1 text-sm font-black text-sky-300 tabular-nums drop-shadow-[0_1px_0_#020617]">
+                                BEST SCORE: {bestScore.toLocaleString()}
+                            </p>
+                        </div>
                         <button
                             type="button"
-                            className="mt-5 w-full border-2 border-white bg-emerald-400 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_#020617] active:translate-y-0.5"
-                            onClick={() => dispatchBoxingAction('restart')}
+                            className="mt-5 w-full border-2 border-white bg-emerald-400/90 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-emerald-300"
+                            onClick={handleRetry}
                         >
                             PLAY AGAIN [SPACE]
                         </button>
@@ -238,21 +276,24 @@ export default function Hud() {
                 <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        disabled={!dodgeReady}
+                        className={`border-2 px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${dodgeReady ? "border-white bg-[#050814]/92 text-white active:bg-sky-900" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('dodge_left')}
                     >
                         ← DODGE [A]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        disabled={!guardReady}
+                        className={`border-2 px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${guardReady ? "border-white bg-[#050814]/92 text-white active:bg-sky-900" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('guard')}
                     >
                         ↓ GUARD [S]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-[#050814]/92 px-3 py-2 text-xs sm:text-sm font-black text-white shadow-[3px_3px_0_#020617] active:translate-y-0.5 active:bg-sky-900"
+                        disabled={!dodgeReady}
+                        className={`border-2 px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${dodgeReady ? "border-white bg-[#050814]/92 text-white active:bg-sky-900" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('dodge_right')}
                     >
                         DODGE [D] →
@@ -265,7 +306,7 @@ export default function Hud() {
                     <img
                         src="images/player_portrait.png"
                         alt="Challenger"
-                        className={`h-16 w-16 self-center shrink-0 border-2 bg-[#090d16] ${
+                        className={`h-11 w-11 lg:h-16 lg:w-16 self-center shrink-0 border-2 bg-[#090d16] ${
                             playerPct <= 25
                                 ? 'border-rose-400 animate-pulse'
                                 : playerPct <= 50
@@ -276,7 +317,7 @@ export default function Hud() {
                     />
 
                     {/* Vital Bars */}
-                    <div className="flex flex-1 min-w-[190px] flex-col justify-between gap-1">
+                    <div className="flex flex-1 min-w-[120px] lg:min-w-[190px] flex-col justify-between gap-1">
                         {/* HP Bar */}
                         <div>
                             <div className="flex items-baseline justify-between text-xs font-black tracking-wide leading-none mb-1">
@@ -345,7 +386,7 @@ export default function Hud() {
 
                     {/* Stolen Skills Grid (fills right side of console) */}
                     {(hasUppercut || hasSpring || hasThermal || hasMint) && (
-                        <div className="grid grid-cols-2 gap-1.5 pl-2 border-l-2 border-slate-700/80 shrink-0 min-w-[230px]">
+                        <div className="grid grid-cols-2 gap-1.5 pl-2 border-l-2 border-slate-700/80 shrink-0 min-w-[140px] lg:min-w-[230px]">
                             {hasUppercut && (
                                 <button
                                     type="button"
@@ -410,17 +451,27 @@ export default function Hud() {
                 <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
-                        className="border-2 border-white bg-sky-500 px-4 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
+                        disabled={!jabReady}
+                        className={`border-2 px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${jabReady ? "border-white bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_left')}
                     >
-                        JAB L [J]
+                        JAB L [←+J]
                     </button>
                     <button
                         type="button"
-                        className="border-2 border-white bg-sky-500 px-4 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-[3px_3px_0_#020617] active:translate-y-0.5"
+                        disabled={!jabReady}
+                        className={`border-2 px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${jabReady ? "border-white bg-cyan-400 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
+                        onPointerDown={() => dispatchBoxingAction('jab_up')}
+                    >
+                        ↑ UP [↑+J]
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!jabReady}
+                        className={`border-2 px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${jabReady ? "border-white bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_right')}
                     >
-                        CROSS R [K]
+                        CROSS R [→+J]
                     </button>
                 </div>
             </div>

@@ -64,7 +64,7 @@ export const BOSSES: BossDef[] = [
         accentColor: 0x38bdf8,
         gloveColor: 0xef4444,
         rewardSkill: 'icicle_uppercut',
-        rewardLabel: 'ICICLE UPPERCUT [1] — Shatters Ice Armor!',
+        rewardLabel: 'ICICLE UPPERCUT [1] — 40 Frost · Shatters Ice Armor & interrupts windup (1.15s stun).',
         attacks: [
             {
                 kind: 'left_hook',
@@ -106,7 +106,7 @@ export const BOSSES: BossDef[] = [
         accentColor: 0xfacc15,
         gloveColor: 0x22c55e,
         rewardSkill: 'spring_counter',
-        rewardLabel: 'SPRING-SNAP PARRY [2] — Tight 0.85s Active Parry!',
+        rewardLabel: 'SPRING-SNAP PARRY [2] — 45 Frost · 0.85s parry blocks hit, stuns 1.25s & refunds +15 Frost.',
         attacks: [
             {
                 kind: 'left_hook',
@@ -148,7 +148,7 @@ export const BOSSES: BossDef[] = [
         accentColor: 0xf97316,
         gloveColor: 0xea580c,
         rewardSkill: 'thermal_dash',
-        rewardLabel: 'THERMAL DASH-JAB [3] — 2-Hit Combo & Extends Stun!',
+        rewardLabel: 'THERMAL DASH-JAB [3] — 35 Frost · On OPEN: 28 CRIT, +0.45s stun & +1 Stamina.',
         attacks: [
             {
                 kind: 'left_hook',
@@ -191,7 +191,7 @@ export const BOSSES: BossDef[] = [
         accentColor: 0x2dd4bf,
         gloveColor: 0x14b8a6,
         rewardSkill: 'peppermint_slow',
-        rewardLabel: 'MINT FREEZE-STEP [4] — Slows Boss 40% & +50% Crit!',
+        rewardLabel: 'MINT FREEZE-STEP [4] — 40 Frost · For 4s: slows boss 40% & +50% CRIT dmg.',
         attacks: [
             {
                 kind: 'left_hook',

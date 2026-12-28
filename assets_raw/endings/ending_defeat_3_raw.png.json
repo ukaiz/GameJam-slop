@@ -1,0 +1,13 @@
+{
+  "generationId": "a5e34831-daba-4e93-921c-d0ff9e56304f",
+  "prompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 serene victorious wide shot. ROLE: ending scene CG frame 3 (Defeat Once \u0026 For All). SUBJECT: Seen from slightly behind at sunrise, the heroic boxer stands peacefully atop the calm melted ice arena overlooking snow-dusted pine valleys under a bright clear golden-blue morning sky, holding his red boxing gloves at his sides as the eternal winter finally ends and gentle sunlight glints across the horizon. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps with luminous warm sky blue, soft peach-gold clouds, crisp snow highlights, and cool mountain shadows. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "model": "gemini-3.1-flash-image-preview",
+  "seed": 1053969794,
+  "imageUrl": "https://storage.googleapis.com/venus-app-a037a.firebasestorage.app/h5-imagegen/P6C0nZamA7yDewqOkOaY/CntiA2w0wcabdNswc8CC6UAu6h72/b06f71e1-4716-4fb6-860e-048e2a2c8de7.png",
+  "requestPrompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 serene victorious wide shot. ROLE: ending scene CG frame 3 (Defeat Once \u0026 For All). SUBJECT: Seen from slightly behind at sunrise, the heroic boxer stands peacefully atop the calm melted ice arena overlooking snow-dusted pine valleys under a bright clear golden-blue morning sky, holding his red boxing gloves at his sides as the eternal winter finally ends and gentle sunlight glints across the horizon. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps with luminous warm sky blue, soft peach-gold clouds, crisp snow highlights, and cool mountain shadows. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "aspectRatio": "16:9",
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "outputPath": "assets_raw\\endings\\ending_defeat_3_raw.png",
+  "status": "saved",
+  "sha256": "736803582da95cb3c25605fd84f7cd9420da6b8bafecf473f2c7abbf6a5ec9f2"
+}

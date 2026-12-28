@@ -1,0 +1,13 @@
+{
+  "generationId": "8724cfe1-30ad-4e00-9175-7884e5b8ee0d",
+  "prompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 celebratory panoramic shot. ROLE: ending scene CG frame 3 (Spare \u0026 Marry - Wedding). SUBJECT: A cozy joyful winter wedding under a dazzling aurora sky shimmering in cyan, rose-pink, and warm gold above the thawed glacial citadel arch; the heroic boxer (without gloves, wearing a neat scarf and festive coat) and Empress Glacier (wearing a flowing icy-white and plum bridal veil with her crystalline antler crown) stand together holding hands and smiling warmly as golden snow petals drift around them. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps, warm lantern glow contrasted against the aurora night sky. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "model": "gemini-3.1-flash-image-preview",
+  "seed": 1250050910,
+  "imageUrl": "https://storage.googleapis.com/venus-app-a037a.firebasestorage.app/h5-imagegen/P6C0nZamA7yDewqOkOaY/CntiA2w0wcabdNswc8CC6UAu6h72/0e1a2663-5006-42f7-a3b5-5592808dbbbb.png",
+  "requestPrompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 celebratory panoramic shot. ROLE: ending scene CG frame 3 (Spare \u0026 Marry - Wedding). SUBJECT: A cozy joyful winter wedding under a dazzling aurora sky shimmering in cyan, rose-pink, and warm gold above the thawed glacial citadel arch; the heroic boxer (without gloves, wearing a neat scarf and festive coat) and Empress Glacier (wearing a flowing icy-white and plum bridal veil with her crystalline antler crown) stand together holding hands and smiling warmly as golden snow petals drift around them. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps, warm lantern glow contrasted against the aurora night sky. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "aspectRatio": "16:9",
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "outputPath": "assets_raw\\endings\\ending_spare_3_raw.png",
+  "status": "saved",
+  "sha256": "4f2e4d52f28457c0096f696b503e4d0b791ac10ccddee45b08daa97b27e0b73d"
+}

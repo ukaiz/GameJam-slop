@@ -1,10 +1,21 @@
 /**
  * Main Menu for Snow Surprise: Boxing Rush — sharp pixel-framed arcade style.
  */
+import { dispatchBoxingAction } from '../game/boxingScene.ts';
 import { store, useStore } from '../state/store.ts';
 
 export default function MainMenu() {
     const bestScore = useStore((s) => s.bestScore);
+    const hasActiveRun = useStore((s) => s.hasActiveRun);
+
+    const handleResume = () => {
+        store.patch({ phase: 'playing', paused: false });
+    };
+
+    const handleNewRun = () => {
+        dispatchBoxingAction('restart');
+        store.patch({ phase: 'playing', paused: false, introActive: false, hasActiveRun: true });
+    };
 
     return (
         <div
@@ -42,7 +53,7 @@ export default function MainMenu() {
                     <strong className="text-amber-300">GUARD:</strong> S or ↓
                 </p>
                 <p>
-                    <strong className="text-amber-300">PUNCH:</strong> J / K (or Z / X) &nbsp;|&nbsp;
+                    <strong className="text-amber-300">PUNCH:</strong> ← / → / ↑ + J (or Z) &nbsp;|&nbsp;
                     <strong className="text-amber-300">STOLEN SKILLS:</strong> 1–4 / SPACE
                 </p>
                 {bestScore > 0 && (
@@ -52,13 +63,32 @@ export default function MainMenu() {
                 )}
             </div>
 
-            <button
-                type="button"
-                className="border-4 border-white bg-sky-400 px-10 py-3.5 text-lg font-black text-slate-950 shadow-[6px_6px_0_#020617] transition-transform active:translate-y-0.5"
-                onClick={() => store.patch({ phase: 'playing' })}
-            >
-                * RING THE BELL!
-            </button>
+            {hasActiveRun ? (
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                    <button
+                        type="button"
+                        className="border-4 border-white bg-emerald-400 px-10 py-3.5 text-lg font-black text-slate-950 shadow-[6px_6px_0_#020617] transition-transform active:translate-y-0.5"
+                        onClick={handleResume}
+                    >
+                        ▶ RESUME
+                    </button>
+                    <button
+                        type="button"
+                        className="border-4 border-white bg-sky-400 px-8 py-3.5 text-lg font-black text-slate-950 shadow-[6px_6px_0_#020617] transition-transform active:translate-y-0.5"
+                        onClick={handleNewRun}
+                    >
+                        * NEW RUN
+                    </button>
+                </div>
+            ) : (
+                <button
+                    type="button"
+                    className="border-4 border-white bg-sky-400 px-10 py-3.5 text-lg font-black text-slate-950 shadow-[6px_6px_0_#020617] transition-transform active:translate-y-0.5"
+                    onClick={handleResume}
+                >
+                    * RING THE BELL!
+                </button>
+            )}
         </div>
     );
 }

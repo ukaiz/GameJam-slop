@@ -1,0 +1,13 @@
+{
+  "generationId": "b3e6917e-5d0d-4f13-9a16-a5d9186bb927",
+  "prompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 dramatic landscape shot. ROLE: ending scene CG frame 2 (Defeat Once \u0026 For All). SUBJECT: The towering frozen glacial citadel and ice throne crumble and fracture into mist and sparkling ice dust as dark blizzard storm clouds split open across the sky, letting the first powerful rays of warm golden sunrise pour through onto the snowfield below. No characters close-up, epic wide environmental storytelling. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps shifting from deep indigo and icy cyan shadows to warm amber-gold dawn light. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "model": "gemini-3.1-flash-image-preview",
+  "seed": 1430378648,
+  "imageUrl": "https://storage.googleapis.com/venus-app-a037a.firebasestorage.app/h5-imagegen/P6C0nZamA7yDewqOkOaY/CntiA2w0wcabdNswc8CC6UAu6h72/f157c338-2fdd-496e-a02d-e598ba29626b.png",
+  "requestPrompt": "16-bit SNES pixel art cutscene illustration, wide 16:9 dramatic landscape shot. ROLE: ending scene CG frame 2 (Defeat Once \u0026 For All). SUBJECT: The towering frozen glacial citadel and ice throne crumble and fracture into mist and sparkling ice dust as dark blizzard storm clouds split open across the sky, letting the first powerful rays of warm golden sunrise pour through onto the snowfield below. No characters close-up, epic wide environmental storytelling. ART DIRECTION: crisp authentic 16-bit pixel art matching ending_spare_1_raw.png, clean pixel clusters, limited color ramps shifting from deep indigo and icy cyan shadows to warm amber-gold dawn light. EXCLUDE: text, UI, dialogue boxes, borders, frames, speech bubbles, signatures, watermarks.",
+  "aspectRatio": "16:9",
+  "gameId": "P6C0nZamA7yDewqOkOaY",
+  "outputPath": "assets_raw\\endings\\ending_defeat_2_raw.png",
+  "status": "saved",
+  "sha256": "98e6367db31843012f3a6dfd25e94d6f401561f70dca0bc12a0cc5c01fcebf3c"
+}

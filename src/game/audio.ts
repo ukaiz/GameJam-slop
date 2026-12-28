@@ -1,5 +1,5 @@
 /**
- * Procedural Web Audio synthesizer for crisp Deltarune/Punch-Out-style SFX.
+ * Procedural Web Audio synthesizer for crisp arcade boxing SFX.
  * Zero external audio assets needed; respects store.get().muted.
  */
 import { store } from '../state/store.ts';
@@ -178,6 +178,63 @@ class SoundEngine {
         this.tone(659.25, 659.25, 0.55, 'sine', 0.1, 0.12);
         this.tone(1046.5, 1318.5, 0.5, 'triangle', 0.12, 0.18);
         this.tone(1567.98, 2093, 0.45, 'sine', 0.09, 0.28);
+    }
+
+    wedding() {
+        // Warm celebratory winter wedding chime arpeggio
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
+        notes.forEach((n, idx) => {
+            this.tone(n, n, 0.55, 'triangle', 0.13, idx * 0.09);
+            this.tone(n * 2, n * 2, 0.38, 'sine', 0.06, idx * 0.09 + 0.02);
+        });
+        this.tone(1046.5, 1046.5, 0.9, 'sine', 0.11, 0.62);
+        this.tone(1318.5, 1318.5, 0.9, 'sine', 0.09, 0.62);
+        this.tone(1567.98, 1567.98, 0.9, 'sine', 0.08, 0.62);
+    }
+
+    typeTick(voice: 'hero' | 'empress' | 'narrator' = 'narrator') {
+        // Slight pitch & gain jitter kills the "machine gun" repeat (audio-design skill)
+        const base = voice === 'hero' ? 310 : voice === 'empress' ? 560 : 420;
+        const jitter = 0.94 + Math.random() * 0.12;
+        const gain = (0.042 + Math.random() * 0.018) * (voice === 'empress' ? 0.9 : 1);
+        const type: OscillatorType = voice === 'empress' ? 'sine' : voice === 'hero' ? 'square' : 'triangle';
+        this.tone(base * jitter, base * jitter * 0.92, 0.032, type, gain, 0);
+    }
+
+    endingImpact() {
+        // Heavy cinematic uppercut + ice shatter for static punch panel
+        this.noise(0.32, 0.28);
+        this.tone(155, 38, 0.38, 'sawtooth', 0.24, 0);
+        this.tone(920, 220, 0.22, 'triangle', 0.14, 0.03);
+        this.tone(1320, 660, 0.18, 'square', 0.08, 0.06);
+    }
+
+    starTwinkle() {
+        // Crisp crystalline sky chime when Empress vanishes into a star
+        this.tone(1567.98, 2093, 0.28, 'sine', 0.11, 0);
+        this.tone(2637.02, 2637.02, 0.42, 'triangle', 0.07, 0.07);
+    }
+
+    gloveDrop() {
+        // Soft low thud + exhale shimmer when lowering gloves in mercy
+        this.tone(180, 95, 0.22, 'sine', 0.11, 0);
+        this.tone(392, 523.25, 0.38, 'triangle', 0.06, 0.12);
+    }
+
+    confettiPop() {
+        // Light festive burst for celebration panels
+        this.noise(0.11, 0.14);
+        this.tone(420, 840, 0.14, 'triangle', 0.1, 0);
+        this.tone(660, 1180, 0.16, 'sine', 0.08, 0.04);
+    }
+
+    victoryChime() {
+        // Bright dawn chord for the champion final static card
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((n, i) => {
+            this.tone(n, n, 0.65, 'triangle', 0.11, i * 0.07);
+        });
+        this.tone(1567.98, 1567.98, 0.75, 'sine', 0.08, 0.3);
     }
 }
 
