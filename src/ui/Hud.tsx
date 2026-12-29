@@ -79,24 +79,24 @@ export default function Hud() {
     return (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pt-safe-top pb-safe-bottom font-mono">
             {/* Top Bar: Score Box + Boss HP Battle Box + Menu */}
-            <div className="flex items-start justify-between gap-3 px-4 pt-3">
-                <div className="border-2 border-sky-300 bg-[#050814]/90 px-3 py-1.5 shadow-[4px_4px_0_#020617]">
-                    <div className="text-sm font-black tracking-wider text-sky-300 tabular-nums">
+            <div className="flex flex-wrap md:flex-nowrap items-start justify-between gap-1 sm:gap-3 px-2 sm:px-4 pt-1.5 sm:pt-3">
+                <div className="border-2 border-sky-300 bg-[#050814]/85 px-2 sm:px-3 py-0.5 sm:py-1.5 shadow-[3px_3px_0_#020617] min-w-0">
+                    <div className="text-[10px] sm:text-sm font-black tracking-wider text-sky-300 tabular-nums leading-tight">
                         SCORE {score.toLocaleString()} {combo > 1 ? `· ${combo}x` : ''}
                     </div>
-                    <div className="text-[11px] font-bold text-slate-300">
+                    <div className="text-[8px] sm:text-[11px] font-bold text-slate-300 leading-tight">
                         RND {bossIndex + 1}/5 · {timeStr} · BEST {bestScore.toLocaleString()}
                     </div>
                     {(springActive || mintSlowActive || playerChillActive || bossCoilGuardActive) && (
-                        <div className="mt-1 flex flex-wrap gap-1">
-                            {springActive && <span className="border border-emerald-300 bg-emerald-500/30 px-1 text-[9px] font-black text-emerald-200">PARRY READY</span>}
-                            {mintSlowActive && <span className="border border-teal-300 bg-teal-500/30 px-1 text-[9px] font-black text-teal-200">MINT SLOW</span>}
-                            {playerChillActive && <span className="border border-cyan-300 bg-cyan-500/30 px-1 text-[9px] font-black text-cyan-200">CHILLED</span>}
-                            {bossCoilGuardActive && <span className="border border-amber-300 bg-amber-500/30 px-1 text-[9px] font-black text-amber-200">COIL GUARD</span>}
+                        <div className="mt-0.5 flex flex-wrap gap-1">
+                            {springActive && <span className="border border-emerald-300 bg-emerald-500/30 px-1 text-[8px] font-black text-emerald-200">PARRY READY</span>}
+                            {mintSlowActive && <span className="border border-teal-300 bg-teal-500/30 px-1 text-[8px] font-black text-teal-200">MINT SLOW</span>}
+                            {playerChillActive && <span className="border border-cyan-300 bg-cyan-500/30 px-1 text-[8px] font-black text-cyan-200">CHILLED</span>}
+                            {bossCoilGuardActive && <span className="border border-amber-300 bg-amber-500/30 px-1 text-[8px] font-black text-amber-200">COIL GUARD</span>}
                         </div>
                     )}
                     <div
-                        className={`text-[10px] font-bold tracking-wider uppercase ${
+                        className={`hidden sm:block text-[10px] font-bold tracking-wider uppercase ${
                             bossPhase === 2 ? 'text-fuchsia-300' : 'text-cyan-300/90'
                         }`}
                     >
@@ -105,25 +105,25 @@ export default function Hud() {
                 </div>
 
                 {/* Boss Health Battle Box */}
-                <div className="flex-1 max-w-md mx-auto border-2 border-white bg-[#050814]/90 px-3 py-2 shadow-[4px_4px_0_#020617]">
-                    <div className="flex items-center justify-between text-xs font-black tracking-wider uppercase mb-1.5">
+                <div className="order-3 md:order-none basis-full md:basis-auto w-full md:w-auto md:flex-1 min-w-0 max-w-md mx-auto border-2 border-white bg-[#050814]/85 px-2 sm:px-3 py-1 sm:py-2 shadow-[3px_3px_0_#020617]">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-[9px] sm:text-xs font-black tracking-wider uppercase mb-0.5 sm:mb-1 leading-tight">
                         <span className={bossPhase === 2 ? 'text-cyan-200' : 'text-white'}>{bossName}</span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1">
                             {bossPhase === 2 && (
-                                <span className="border border-cyan-300 bg-cyan-500/30 px-1.5 py-0.5 text-[10px] text-cyan-200">
+                                <span className="border border-cyan-300 bg-cyan-500/30 px-1 py-0.5 text-[8px] sm:text-[10px] text-cyan-200">
                                     PHASE 2
                                 </span>
                             )}
                             {bossArmor ? (
-                                <span className="border border-sky-300 bg-sky-500/30 px-1.5 py-0.5 text-[10px] text-sky-200">
+                                <span className="border border-sky-300 bg-sky-500/30 px-1 py-0.5 text-[8px] sm:text-[10px] text-sky-200">
                                     ICE ARMOR
                                 </span>
                             ) : (
-                                <span className="text-amber-300 text-[10px]">{bossSubtitle}</span>
+                                <span className="hidden sm:inline text-amber-300 text-[10px]">{bossSubtitle}</span>
                             )}
                         </div>
                     </div>
-                    <div className="h-3.5 w-full border-2 border-slate-600 bg-slate-950">
+                    <div className="h-2.5 sm:h-3.5 w-full border border-slate-600 sm:border-2 bg-slate-950">
                         <div
                             className={`h-full transition-all duration-75 ${
                                 bossPhase === 2
@@ -134,13 +134,13 @@ export default function Hud() {
                         />
                     </div>
                     {/* Boss Energy Bar for Signature Skill */}
-                    <div className="mt-1.5 flex items-center justify-between text-[9px] font-black tracking-wider uppercase">
+                    <div className="mt-1 sm:mt-1.5 flex items-center justify-between text-[8px] sm:text-[9px] font-black tracking-wider uppercase leading-tight">
                         <span className={bossEnergy >= 95 ? 'text-amber-200 animate-pulse' : 'text-violet-300'}>
                             {bossEnergy >= 95 ? `★ ${bossEnergySkill} READY!` : `⚡ ${bossEnergySkill}`}
                         </span>
                         <span className="text-slate-300 tabular-nums">{Math.round(bossEnergy)}%</span>
                     </div>
-                    <div className="mt-0.5 h-2 w-full border border-slate-600 bg-slate-950">
+                    <div className="mt-0.5 h-1.5 sm:h-2 w-full border border-slate-600 bg-slate-950">
                         <div
                             className={`h-full transition-all duration-75 ${
                                 bossEnergy >= 95
@@ -176,6 +176,12 @@ export default function Hud() {
                     runStatus === 'final_choice' ? 'justify-end pb-2' : 'justify-center'
                 }`}
             >
+                {runStatus === 'fighting' && bossIndex === 0 && runTimeSec < 3.5 && (
+                    <div className="md:hidden mb-auto mt-2 border border-sky-300/70 bg-[#050814]/75 px-3 py-1 text-[10px] font-black tracking-wider text-sky-200 uppercase">
+                        ← → ↓ NÉ &nbsp;·&nbsp; ↖ ↑ ↗ ĐÁNH
+                    </div>
+                )}
+
                 {runStatus === 'intro' && bannerText && (
                     <div className="border-4 border-white bg-[#050814]/95 px-6 py-3 shadow-[6px_6px_0_#020617]">
                         <p className="text-lg sm:text-2xl font-black tracking-wider text-amber-300 uppercase">
@@ -208,7 +214,7 @@ export default function Hud() {
                             className="mt-4 w-full border-2 border-white bg-sky-400/90 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-sky-300"
                             onClick={() => dispatchBoxingAction('next_boss')}
                         >
-                            NEXT BOSS [SPACE] →
+                            NEXT BOSS<span className="hidden md:inline"> [SPACE]</span> →
                         </button>
                     </div>
                 )}
@@ -264,16 +270,16 @@ export default function Hud() {
                             className="mt-5 w-full border-2 border-white bg-emerald-400/90 px-6 py-3 text-base font-black text-slate-950 shadow-[4px_4px_0_rgba(2,6,23,0.6)] active:translate-y-0.5 hover:bg-emerald-300"
                             onClick={handleRetry}
                         >
-                            PLAY AGAIN [SPACE]
+                            PLAY AGAIN<span className="hidden md:inline"> [SPACE]</span>
                         </button>
                     </div>
                 )}
             </div>
 
             {/* Bottom Controls + Wide Player Status Console */}
-            <div className="flex items-stretch justify-between gap-2.5 px-3 pb-3">
-                {/* Left: Dodge & Guard Arcade Buttons */}
-                <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
+            <div className="flex items-stretch justify-between gap-2 px-2 sm:px-3 pb-2 sm:pb-3 max-w-full overflow-hidden">
+                {/* Left: Dodge & Guard Arcade Buttons (Desktop / wide screens; mobile uses swipe gestures) */}
+                <div className="pointer-events-auto hidden md:flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
                         disabled={!dodgeReady}
@@ -301,97 +307,99 @@ export default function Hud() {
                 </div>
 
                 {/* Center: Full-width Player Portrait + HP/Frost/Stamina + Skills */}
-                <div className="flex flex-1 min-w-0 max-w-4xl items-stretch gap-2.5 border-2 border-white bg-[#050814]/95 px-3 py-2 shadow-[4px_4px_0_#020617]">
-                    {/* Portrait */}
-                    <img
-                        src="images/player_portrait.png"
-                        alt="Challenger"
-                        className={`h-11 w-11 lg:h-16 lg:w-16 self-center shrink-0 border-2 bg-[#090d16] ${
-                            playerPct <= 25
-                                ? 'border-rose-400 animate-pulse'
-                                : playerPct <= 50
-                                  ? 'border-amber-300'
-                                  : 'border-emerald-300'
-                        }`}
-                        style={{ imageRendering: 'pixelated' }}
-                    />
+                <div className="flex flex-1 min-w-0 max-w-full md:max-w-4xl flex-col-reverse md:flex-row items-stretch gap-1.5 md:gap-2.5 border-2 border-white bg-[#050814]/95 px-2 sm:px-3 py-1.5 sm:py-2 shadow-[4px_4px_0_#020617] overflow-hidden">
+                    <div className="flex flex-1 min-w-0 items-stretch gap-2 sm:gap-2.5">
+                        {/* Portrait */}
+                        <img
+                            src="images/player_portrait.png"
+                            alt="Challenger"
+                            className={`h-11 w-11 lg:h-16 lg:w-16 self-center shrink-0 border-2 bg-[#090d16] ${
+                                playerPct <= 25
+                                    ? 'border-rose-400 animate-pulse'
+                                    : playerPct <= 50
+                                      ? 'border-amber-300'
+                                      : 'border-emerald-300'
+                            }`}
+                            style={{ imageRendering: 'pixelated' }}
+                        />
 
-                    {/* Vital Bars */}
-                    <div className="flex flex-1 min-w-[120px] lg:min-w-[190px] flex-col justify-between gap-1">
-                        {/* HP Bar */}
-                        <div>
-                            <div className="flex items-baseline justify-between text-xs font-black tracking-wide leading-none mb-1">
-                                <span
-                                    className={
-                                        playerPct <= 25
-                                            ? 'text-rose-400'
-                                            : playerPct <= 50
-                                              ? 'text-amber-300'
-                                              : 'text-emerald-300'
-                                    }
-                                >
-                                    HP {playerHp}/{playerMaxHp}
-                                </span>
-                                <span className="text-[11px] text-sky-300 tabular-nums">
-                                    FROST {frostMeter}%
-                                </span>
+                        {/* Vital Bars */}
+                        <div className="flex flex-1 min-w-0 lg:min-w-[190px] flex-col justify-between gap-1">
+                            {/* HP Bar */}
+                            <div>
+                                <div className="flex items-baseline justify-between text-xs font-black tracking-wide leading-none mb-1">
+                                    <span
+                                        className={
+                                            playerPct <= 25
+                                                ? 'text-rose-400'
+                                                : playerPct <= 50
+                                                  ? 'text-amber-300'
+                                                  : 'text-emerald-300'
+                                        }
+                                    >
+                                        HP {playerHp}/{playerMaxHp}
+                                    </span>
+                                    <span className="text-[11px] text-sky-300 tabular-nums">
+                                        FROST {frostMeter}%
+                                    </span>
+                                </div>
+                                <div className="h-3.5 w-full border-2 border-slate-600 bg-slate-950">
+                                    <div
+                                        className={`h-full transition-all duration-100 ${
+                                            playerPct <= 25
+                                                ? 'bg-gradient-to-r from-rose-600 to-rose-400'
+                                                : playerPct <= 50
+                                                  ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
+                                                  : 'bg-gradient-to-r from-emerald-500 to-lime-300'
+                                        }`}
+                                        style={{ width: `${playerPct}%` }}
+                                    />
+                                </div>
                             </div>
-                            <div className="h-3.5 w-full border-2 border-slate-600 bg-slate-950">
+
+                            {/* Frost Bar */}
+                            <div className="h-2.5 w-full border border-slate-600 bg-slate-950">
                                 <div
-                                    className={`h-full transition-all duration-100 ${
-                                        playerPct <= 25
-                                            ? 'bg-gradient-to-r from-rose-600 to-rose-400'
-                                            : playerPct <= 50
-                                              ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
-                                              : 'bg-gradient-to-r from-emerald-500 to-lime-300'
-                                    }`}
-                                    style={{ width: `${playerPct}%` }}
+                                    className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100"
+                                    style={{ width: `${frostMeter}%` }}
                                 />
                             </div>
-                        </div>
 
-                        {/* Frost Bar */}
-                        <div className="h-2.5 w-full border border-slate-600 bg-slate-950">
-                            <div
-                                className="h-full bg-gradient-to-r from-sky-500 to-cyan-300 transition-all duration-100"
-                                style={{ width: `${frostMeter}%` }}
-                            />
-                        </div>
-
-                        {/* Stamina Pips */}
-                        <div className="flex items-center gap-1.5">
-                            <span
-                                className={`text-[10px] font-black tracking-wider shrink-0 w-10 ${
-                                    exhausted ? 'text-rose-400 animate-pulse' : 'text-amber-300'
-                                }`}
-                            >
-                                {exhausted ? 'TIRED!' : 'STM'}
-                            </span>
-                            <div className="flex flex-1 items-center gap-1">
-                                {Array.from({ length: maxStamina }).map((_, i) => (
-                                    <div
-                                        key={i}
-                                        className={`h-2.5 flex-1 border ${
-                                            i < stamina
-                                                ? 'border-amber-200 bg-amber-400'
-                                                : exhausted
-                                                  ? 'border-rose-500/80 bg-rose-950'
-                                                  : 'border-slate-700 bg-slate-900'
-                                        }`}
-                                    />
-                                ))}
+                            {/* Stamina Pips */}
+                            <div className="flex items-center gap-1.5">
+                                <span
+                                    className={`text-[10px] font-black tracking-wider shrink-0 w-10 ${
+                                        exhausted ? 'text-rose-400 animate-pulse' : 'text-amber-300'
+                                    }`}
+                                >
+                                    {exhausted ? 'TIRED!' : 'STM'}
+                                </span>
+                                <div className="flex flex-1 items-center gap-1">
+                                    {Array.from({ length: maxStamina }).map((_, i) => (
+                                        <div
+                                            key={i}
+                                            className={`h-2.5 flex-1 border ${
+                                                i < stamina
+                                                    ? 'border-amber-200 bg-amber-400'
+                                                    : exhausted
+                                                      ? 'border-rose-500/80 bg-rose-950'
+                                                      : 'border-slate-700 bg-slate-900'
+                                            }`}
+                                        />
+                                    ))}
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    {/* Stolen Skills Grid (fills right side of console) */}
+                    {/* Stolen Skills Grid (full-width row above vitals on mobile portrait; right side on PC) */}
                     {(hasUppercut || hasSpring || hasThermal || hasMint) && (
-                        <div className="grid grid-cols-2 gap-1.5 pl-2 border-l-2 border-slate-700/80 shrink-0 min-w-[140px] lg:min-w-[230px]">
+                        <div className="grid grid-cols-2 gap-1.5 pb-1.5 border-b-2 border-slate-700/80 md:pb-0 md:border-b-0 md:pl-2 md:border-l-2 md:shrink-0 md:min-w-[140px] lg:min-w-[230px] w-full md:w-auto">
                             {hasUppercut && (
                                 <button
                                     type="button"
                                     disabled={frostMeter < 40}
-                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                    className={`pointer-events-auto border-2 px-2 py-2 md:px-2.5 md:py-1 text-[10px] md:text-[11px] font-black leading-tight whitespace-nowrap truncate shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
                                         frostMeter >= 40
                                             ? 'border-white bg-sky-400 text-slate-950'
                                             : 'border-slate-700 bg-slate-950/90 text-slate-500'
@@ -405,7 +413,7 @@ export default function Hud() {
                                 <button
                                     type="button"
                                     disabled={frostMeter < 45}
-                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                    className={`pointer-events-auto border-2 px-2 py-2 md:px-2.5 md:py-1 text-[10px] md:text-[11px] font-black leading-tight whitespace-nowrap truncate shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
                                         frostMeter >= 45
                                             ? 'border-white bg-emerald-400 text-slate-950'
                                             : 'border-slate-700 bg-slate-950/90 text-slate-500'
@@ -419,7 +427,7 @@ export default function Hud() {
                                 <button
                                     type="button"
                                     disabled={frostMeter < 35}
-                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                    className={`pointer-events-auto border-2 px-2 py-2 md:px-2.5 md:py-1 text-[10px] md:text-[11px] font-black leading-tight whitespace-nowrap truncate shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
                                         frostMeter >= 35
                                             ? 'border-white bg-orange-400 text-slate-950'
                                             : 'border-slate-700 bg-slate-950/90 text-slate-500'
@@ -433,7 +441,7 @@ export default function Hud() {
                                 <button
                                     type="button"
                                     disabled={frostMeter < 40}
-                                    className={`pointer-events-auto border-2 px-2.5 py-1 text-[11px] font-black leading-tight shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
+                                    className={`pointer-events-auto border-2 px-2 py-2 md:px-2.5 md:py-1 text-[10px] md:text-[11px] font-black leading-tight whitespace-nowrap truncate shadow-[2px_2px_0_#020617] active:translate-y-0.5 ${
                                         frostMeter >= 40
                                             ? 'border-white bg-teal-300 text-slate-950'
                                             : 'border-slate-700 bg-slate-950/90 text-slate-500'
@@ -447,15 +455,15 @@ export default function Hud() {
                     )}
                 </div>
 
-                {/* Right: Punch Arcade Buttons */}
-                <div className="pointer-events-auto flex items-stretch gap-1.5 shrink-0">
+                {/* Right: Punch Arcade Buttons (Desktop / wide screens; mobile uses swipe gestures) */}
+                <div className="pointer-events-auto hidden md:flex items-stretch gap-1.5 shrink-0">
                     <button
                         type="button"
                         disabled={!jabReady}
                         className={`border-2 px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${jabReady ? "border-white bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_left')}
                     >
-                        JAB L [←+J]
+                        ← L [←+J]
                     </button>
                     <button
                         type="button"
@@ -471,7 +479,7 @@ export default function Hud() {
                         className={`border-2 px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black shadow-[3px_3px_0_#020617] active:translate-y-0.5 ${jabReady ? "border-white bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_right')}
                     >
-                        CROSS R [→+J]
+                        R → [→+J]
                     </button>
                 </div>
             </div>

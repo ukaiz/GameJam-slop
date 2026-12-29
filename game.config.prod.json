@@ -4,7 +4,8 @@
   "usesPreloader": false,
   "fullscreenEnabled": true,
   "maxDpr": 1.5,
-  "orientation": "landscape",
+  "orientation": "portrait",
+  "platformFit": "both",
   "keywords": [
     "boxing",
     "boss-rush",

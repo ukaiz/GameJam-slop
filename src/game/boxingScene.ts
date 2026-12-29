@@ -37,6 +37,7 @@ import * as exclamationFx from 'pixelfx/fx/ui/exclamation';
 import { BOSSES, type BossAttackDef, type BossDef } from './bosses.ts';
 import { sfx } from './audio.ts';
 import { PixelFxLayer, type DomainFxId } from './pixelFxLayer.ts';
+import { createTouchController } from './touchControls.ts';
 import type { Stage } from './stage.ts';
 import RundotGameAPI from '@series-inc/rundot-game-sdk/api';
 import { store, type StolenSkillId } from '../state/store.ts';
@@ -874,7 +875,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         }
         if (action === 'finish_empress') {
             if (status !== 'final_choice') return;
-            score += 1000 + playerHp * 5;
+            const timeBonus = Math.max(0, Math.round(300 - runTimeSec)) * 10;
+            score += 5000 + timeBonus;
             submitLeaderboardSafe(score);
             pendingKoHud = null;
             sfx.armorBreak();
@@ -891,7 +893,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         }
         if (action === 'spare_empress') {
             if (status !== 'final_choice') return;
-            score += 1200 + playerHp * 5;
+            const timeBonus = Math.max(0, Math.round(300 - runTimeSec)) * 10;
+            score += 5000 + timeBonus;
             submitLeaderboardSafe(score);
             pendingKoHud = null;
             sfx.bell();
@@ -1064,6 +1067,100 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
     };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+
+    // Touch gesture trail overlay (only draws for touch pointers on mobile)
+    const swipeTrailGfx = new Graphics();
+    const edgeTelegraphGfx = new Graphics();
+    fxFrontLayer.addChild(edgeTelegraphGfx, swipeTrailGfx);
+
+    let lastTelegraphKind: 'windup' | 'open' | null = null;
+    let lastTelegraphDir: 'left' | 'right' | 'down' | 'up' | null = null;
+    const syncTelegraph = (
+        kind: 'windup' | 'open' | null,
+        dir: 'left' | 'right' | 'down' | 'up' | null
+    ) => {
+        if (lastTelegraphKind === kind && lastTelegraphDir === dir) return;
+        lastTelegraphKind = kind;
+        lastTelegraphDir = dir;
+        store.patch({ telegraphKind: kind, telegraphDir: dir });
+    };
+
+    const drawChevron = (
+        g: Graphics,
+        x: number,
+        y: number,
+        size: number,
+        facing: 'left' | 'right' | 'down' | 'up',
+        color: number,
+        alpha: number
+    ) => {
+        if (facing === 'left') {
+            g.moveTo(x + size, y - size)
+                .lineTo(x, y)
+                .lineTo(x + size, y + size)
+                .stroke({ color, width: 10, alpha, cap: 'round', join: 'round' });
+        } else if (facing === 'right') {
+            g.moveTo(x - size, y - size)
+                .lineTo(x, y)
+                .lineTo(x - size, y + size)
+                .stroke({ color, width: 10, alpha, cap: 'round', join: 'round' });
+        } else if (facing === 'down') {
+            g.moveTo(x - size, y - size * 0.65)
+                .lineTo(x, y + size * 0.35)
+                .lineTo(x + size, y - size * 0.65)
+                .stroke({ color, width: 10, alpha, cap: 'round', join: 'round' });
+        } else {
+            g.moveTo(x - size, y + size * 0.65)
+                .lineTo(x, y - size * 0.35)
+                .lineTo(x + size, y + size * 0.65)
+                .stroke({ color, width: 10, alpha, cap: 'round', join: 'round' });
+        }
+    };
+
+    const drawEdgeTelegraph = (
+        kind: 'windup' | 'open' | null,
+        dir: 'left' | 'right' | 'down' | 'up' | null,
+        _w: number,
+        _h: number
+    ) => {
+        edgeTelegraphGfx.clear();
+        // Keep the arena edges clean by hiding windup edge arrows & bars.
+        void kind;
+        void dir;
+    };
+
+    const canvasEl = app.canvas as unknown as HTMLElement;
+    const touchCtrl = createTouchController(canvasEl, {
+        isActive: () => store.get().runStatus === 'fighting' && !store.get().paused,
+        isBossOpen: () => bossState === 'open',
+        onAction: (action) => {
+            if (action === 'dodge_left' || action === 'dodge_right') {
+                if (bossState !== 'open') handleAction(action);
+            } else {
+                handleAction(action);
+            }
+        },
+        onTrail: (points, kind) => {
+            swipeTrailGfx.clear();
+            if (!kind || points.length < 2) return;
+            const rect = canvasEl.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const dw = stage.designWidth();
+            const dh = stage.height;
+            const color = kind === 'punch' ? 0xfacc15 : 0x7dd3fc;
+            for (let i = 1; i < points.length; i++) {
+                const p0 = points[i - 1];
+                const p1 = points[i];
+                const x0 = ((p0.x - rect.left) / rect.width) * dw;
+                const y0 = ((p0.y - rect.top) / rect.height) * dh;
+                const x1 = ((p1.x - rect.left) / rect.width) * dw;
+                const y1 = ((p1.y - rect.top) / rect.height) * dh;
+                const alpha = (i / points.length) * 0.85;
+                const width = 2 + (i / points.length) * 6;
+                swipeTrailGfx.moveTo(x0, y0).lineTo(x1, y1).stroke({ color, width, alpha });
+            }
+        },
+    });
 
     layoutArena();
     startBoss(DEV_TEST_FINAL_PHASE ? BOSSES.length - 1 : 0);
@@ -1275,6 +1372,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         if (status === 'player_ko' || status === 'victory') {
             telegraphText.text = '';
             telegraphGfx.clear();
+            edgeTelegraphGfx.clear();
+            syncTelegraph(null, null);
             bossContainer.rotation = 0;
             bossContainer.scale.set(1, 1);
             const bob = Math.sin((simTime * 1000) * 0.004) * 4;
@@ -1373,6 +1472,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             bossContainer.scale.set(1, 1 - bob * 0.008);
             telegraphText.text = '';
             telegraphGfx.clear();
+            edgeTelegraphGfx.clear();
+            syncTelegraph(null, null);
 
             stateTimer -= dt;
             if (stateTimer <= 0) {
@@ -1432,10 +1533,21 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                     : currentAttack.bestAvoid === 'right'
                       ? 'DODGE RIGHT! >>'
                       : 'vv GUARD / DUCK! vv';
+            const avoidDir: 'left' | 'right' | 'down' =
+                currentAttack.bestAvoid === 'left'
+                    ? 'left'
+                    : currentAttack.bestAvoid === 'right'
+                      ? 'right'
+                      : 'down';
+            // Keep world text out of the top HUD on portrait; edge chevrons + HUD pill stay clear
             telegraphText.text = arrow;
-            telegraphText.position.set(cx, cy - 335);
+            telegraphText.position.set(cx, h * 0.44);
+            drawEdgeTelegraph('windup', avoidDir, w, h);
+            syncTelegraph('windup', avoidDir);
 
             if (stateTimer <= 0) {
+                edgeTelegraphGfx.clear();
+                syncTelegraph(null, null);
                 bossState = 'strike';
                 stateTimer = 0.16;
                 bossContainer.rotation = -lean * 1.4;
@@ -1517,13 +1629,17 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             bossContainer.position.set(cx + sway * 10 + bDodgeX, cy + 4 + bDodgeY);
             bossContainer.scale.set(1.03, 0.96);
             telegraphText.text = weakDirLabel(bossWeakDir);
-            telegraphText.position.set(cx, cy - 335);
+            telegraphText.position.set(cx, h * 0.44);
+            drawEdgeTelegraph('open', bossWeakDir, w, h);
+            syncTelegraph('open', bossWeakDir);
             if (stateTimer <= 0) {
                 bossState = 'idle';
                 bossContainer.rotation = 0;
                 bossContainer.scale.set(1, 1);
                 stateTimer = bossPhase === 2 ? 0.48 : 0.65;
                 telegraphText.text = '';
+                edgeTelegraphGfx.clear();
+                syncTelegraph(null, null);
             }
         } else if (bossState === 'final_choice') {
             const breathe = Math.sin((simTime * 1000) * 0.004) * 5;
@@ -1653,6 +1769,7 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             app.ticker.remove(tick);
             window.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('keyup', onKeyUp);
+            touchCtrl.destroy();
             ACTION_LISTENERS.delete(handleAction);
             offResize();
             clearTransientFx();

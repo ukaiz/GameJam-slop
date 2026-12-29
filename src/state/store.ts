@@ -33,6 +33,8 @@ export interface AppState {
     bossArmor: boolean;
     bossCoilGuardActive: boolean;
     bossPhase: 1 | 2;
+    telegraphKind: 'windup' | 'open' | null;
+    telegraphDir: 'left' | 'right' | 'down' | 'up' | null;
 
     playerHp: number;
     playerMaxHp: number;
@@ -79,6 +81,8 @@ let state: AppState = {
     bossArmor: false,
     bossCoilGuardActive: false,
     bossPhase: 1,
+    telegraphKind: null,
+    telegraphDir: null,
 
     playerHp: 100,
     playerMaxHp: 100,

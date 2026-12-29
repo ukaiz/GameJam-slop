@@ -13,7 +13,7 @@ export default function LoadingScreen() {
     return (
         <div className="flex h-full flex-col items-center justify-center gap-5 bg-run-canvas px-10 font-sans">
             <h1 className="text-center font-display text-3xl font-bold tracking-tight text-run-text">
-                SNOW SURPRISE: <span className="text-run-cyan">BOXING RUSH</span>
+                <span className="text-run-cyan">BOXING RUSH</span>
             </h1>
             <div
                 className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-run-track"

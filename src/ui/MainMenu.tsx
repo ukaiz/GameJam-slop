@@ -1,5 +1,5 @@
 /**
- * Main Menu for Snow Surprise: Boxing Rush — sharp pixel-framed arcade style.
+ * Main Menu for Snow Surprise: Boss Rush — sharp pixel-framed arcade style.
  */
 import { dispatchBoxingAction } from '../game/boxingScene.ts';
 import { store, useStore } from '../state/store.ts';
@@ -38,7 +38,7 @@ export default function MainMenu() {
                         RUN.world Winter Jam
                     </p>
                     <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-                        SNOW SURPRISE: <span className="text-sky-400">BOXING RUSH</span>
+                        <span className="text-sky-400">BOXING RUSH</span>
                     </h1>
                     <p className="mt-1 max-w-md text-xs text-slate-300">
                         Innocent winter objects hide monstrous boxing bosses. Dodge telegraphs,
@@ -47,15 +47,26 @@ export default function MainMenu() {
                 </div>
             </div>
 
-            <div className="border-2 border-sky-300 bg-[#050814]/90 px-6 py-3 text-xs text-slate-200 space-y-1 shadow-[4px_4px_0_#020617]">
-                <p>
-                    <strong className="text-amber-300">DODGE:</strong> A / D or ← / → &nbsp;|&nbsp;
-                    <strong className="text-amber-300">GUARD:</strong> S or ↓
-                </p>
-                <p>
-                    <strong className="text-amber-300">PUNCH:</strong> ← / → / ↑ + J (or Z) &nbsp;|&nbsp;
-                    <strong className="text-amber-300">STOLEN SKILLS:</strong> 1–4 / SPACE
-                </p>
+            <div className="border-2 border-sky-300 bg-[#050814]/90 px-4 sm:px-6 py-3 text-xs text-slate-200 space-y-1 shadow-[4px_4px_0_#020617]">
+                <div className="hidden md:block space-y-1">
+                    <p>
+                        <strong className="text-amber-300">DODGE:</strong> A / D or ← / → &nbsp;|&nbsp;
+                        <strong className="text-amber-300">GUARD:</strong> S or ↓
+                    </p>
+                    <p>
+                        <strong className="text-amber-300">PUNCH:</strong> ← / → / ↑ + J (or Z) &nbsp;|&nbsp;
+                        <strong className="text-amber-300">STOLEN SKILLS:</strong> 1–4 / SPACE
+                    </p>
+                </div>
+                <div className="md:hidden space-y-1">
+                    <p>
+                        <strong className="text-amber-300">SWIPE:</strong> ← / → / ↓ DODGE &nbsp;|&nbsp;
+                        <strong className="text-amber-300">↖ / ↑ / ↗:</strong> PUNCH
+                    </p>
+                    <p>
+                        <strong className="text-amber-300">STOLEN SKILLS:</strong> TAP 1–4
+                    </p>
+                </div>
                 {bestScore > 0 && (
                     <p className="pt-1 text-emerald-300 font-black">
                         BEST SCORE: {bestScore.toLocaleString()}

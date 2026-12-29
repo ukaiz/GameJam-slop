@@ -1,10 +1,11 @@
 /**
- * Design-resolution stage (Landscape): height is fixed at DESIGN_HEIGHT (720),
- * and width scales proportionally with the aspect ratio via designWidth().
+ * Design-resolution stage (Portrait): width is fixed at DESIGN_WIDTH (720),
+ * and height/scale adapts proportionally for portrait viewports.
  */
 import { Container, type Application } from 'pixi.js';
 
 export const DESIGN_HEIGHT = 720;
+export const DESIGN_WIDTH = 720;
 
 export interface Stage {
     root: Container;
@@ -20,10 +21,11 @@ export function createStage(app: Application): Stage {
     app.stage.addChild(root);
 
     const resizeCbs = new Set<() => void>();
-    let _designWidth = 1280;
+    let _designWidth = DESIGN_WIDTH;
 
     const layout = () => {
-        const s = Math.max(0.01, app.screen.height / DESIGN_HEIGHT);
+        // Fit portrait width first so gameplay stays readable on tall mobile screens
+        const s = Math.max(0.01, Math.min(app.screen.width / DESIGN_WIDTH, app.screen.height / DESIGN_HEIGHT));
         root.scale.set(s);
         _designWidth = app.screen.width / s;
         for (const cb of resizeCbs) cb();
