@@ -79,7 +79,7 @@ type BossPhaseState =
 // TEMPORARY TEST FLAG: set to true to jump straight to Empress Glacier Phase 2
 const DEV_TEST_FINAL_PHASE = false;
 // TEMPORARY TEST FLAG: set to true for one-hit kill on bosses
-const DEV_ONE_HIT_KILL = true;
+const DEV_ONE_HIT_KILL = false;
 
 const ACTION_LISTENERS = new Set<(action: PlayerAction) => void>();
 
