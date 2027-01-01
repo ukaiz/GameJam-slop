@@ -2,7 +2,7 @@
  * In-game HUD & Touch/Click Arcade Controls — crisp pixel-framed battle boxes
  * with reactive player portrait, segmented HP/Frost bars, and skill cards.
  */
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { dispatchBoxingAction } from '../game/boxingScene.ts';
 import { PRE_FINAL_BOSS_IDS, store, useStore } from '../state/store.ts';
 
@@ -71,6 +71,33 @@ export default function Hud() {
 
     const bossPct = bossMaxHp > 0 ? Math.max(0, (bossHp / bossMaxHp) * 100) : 0;
     const playerPct = playerMaxHp > 0 ? Math.max(0, (playerHp / playerMaxHp) * 100) : 0;
+
+    // Delayed white damage trail + micro-shake when player takes a hit
+    const prevPlayerPctRef = useRef(playerPct);
+    const hpBarRef = useRef<HTMLDivElement | null>(null);
+    const [hpTrailPct, setHpTrailPct] = useState(playerPct);
+    const [hpTrailInstant, setHpTrailInstant] = useState(false);
+
+    useEffect(() => {
+        const prev = prevPlayerPctRef.current;
+        prevPlayerPctRef.current = playerPct;
+
+        if (playerPct < prev) {
+            const el = hpBarRef.current;
+            if (el) {
+                el.classList.remove('px-hp-shake');
+                void el.offsetWidth;
+                el.classList.add('px-hp-shake');
+            }
+            setHpTrailInstant(false);
+            const timer = window.setTimeout(() => setHpTrailPct(playerPct), 420);
+            return () => window.clearTimeout(timer);
+        }
+
+        // Heal, respawn, or reset: snap white bar immediately
+        setHpTrailInstant(true);
+        setHpTrailPct(playerPct);
+    }, [playerPct]);
 
     const SKILL_SLOTS = [
         { id: 'icicle_uppercut', bossId: 'chilly_champ', action: 'skill_uppercut', cost: 40, label: '[1] ICICLE · 40', activeClass: 'bg-sky-400' },
@@ -210,14 +237,14 @@ export default function Hud() {
                                 className="px-btn bg-emerald-400 px-4 py-3 text-sm sm:text-base font-black text-slate-950"
                                 onClick={() => dispatchBoxingAction('spare_boss')}
                             >
-                                SPARE
+                                SPARE<span className="hidden md:inline"> [Z]</span>
                             </button>
                             <button
                                 type="button"
                                 className="px-btn bg-rose-500 px-4 py-3 text-sm sm:text-base font-black text-white"
                                 onClick={() => dispatchBoxingAction('eliminate_boss')}
                             >
-                                ELIMINATE
+                                ELIMINATE<span className="hidden md:inline"> [X]</span>
                             </button>
                         </div>
                     </div>
@@ -307,13 +334,13 @@ export default function Hud() {
             </div>
 
             {/* Bottom Controls + Wide Player Status Console */}
-            <div className="flex items-stretch justify-between gap-2 px-2 sm:px-3 pb-2 sm:pb-3 max-w-full overflow-hidden">
+            <div className="flex items-stretch justify-between gap-1.5 px-2 sm:px-3 pb-2 sm:pb-3 max-w-full">
                 {/* Left: Dodge & Guard Arcade Buttons (Desktop / wide screens; mobile uses swipe gestures) */}
-                <div className="pointer-events-auto hidden md:flex items-stretch gap-1.5 shrink-0">
+                <div className="pointer-events-auto hidden md:flex items-stretch gap-1 shrink-0">
                     <button
                         type="button"
                         disabled={!dodgeReady}
-                        className={`px-btn px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black ${dodgeReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${dodgeReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('dodge_left')}
                     >
                         ← DODGE [A]
@@ -321,7 +348,7 @@ export default function Hud() {
                     <button
                         type="button"
                         disabled={!guardReady}
-                        className={`px-btn px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black ${guardReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${guardReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('guard')}
                     >
                         ↓ GUARD [S]
@@ -329,7 +356,7 @@ export default function Hud() {
                     <button
                         type="button"
                         disabled={!dodgeReady}
-                        className={`px-btn px-2 py-1.5 lg:px-3 lg:py-2 text-[10px] lg:text-sm font-black ${dodgeReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${dodgeReady ? "bg-[#050814]/95 text-white" : "border-slate-700 bg-slate-950/70 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('dodge_right')}
                     >
                         DODGE [D] →
@@ -337,7 +364,7 @@ export default function Hud() {
                 </div>
 
                 {/* Center: Full-width Player Portrait + HP/Frost/Stamina + Skills */}
-                <div className="px-panel flex flex-1 min-w-0 max-w-full md:max-w-4xl flex-col-reverse md:flex-row items-stretch gap-1.5 md:gap-2.5 px-2.5 sm:px-3 py-1.5 sm:py-2 overflow-hidden">
+                <div className="px-panel flex flex-1 min-w-0 max-w-full md:max-w-3xl xl:max-w-4xl flex-col-reverse md:flex-row items-stretch gap-1.5 md:gap-2 px-2 sm:px-2.5 py-1.5 sm:py-2 overflow-hidden">
                     <div className="flex flex-1 min-w-0 items-stretch gap-2 sm:gap-2.5">
                         {/* Portrait */}
                         <img
@@ -372,9 +399,18 @@ export default function Hud() {
                                         FROST {frostMeter}%
                                     </span>
                                 </div>
-                                <div className="px-bar h-3.5 w-full">
+                                <div ref={hpBarRef} className="px-bar h-3.5 w-full">
                                     <div
-                                        className={`px-bar-fill transition-all duration-100 ${
+                                        className="absolute inset-y-0 left-0 bg-white"
+                                        style={{
+                                            width: `${Math.max(playerPct, hpTrailPct)}%`,
+                                            transition: hpTrailInstant
+                                                ? 'none'
+                                                : 'width 1200ms cubic-bezier(0.22, 1, 0.36, 1)',
+                                        }}
+                                    />
+                                    <div
+                                        className={`px-bar-fill relative z-10 transition-[width] duration-75 ${
                                             playerPct <= 25
                                                 ? 'bg-gradient-to-r from-rose-600 to-rose-400'
                                                 : playerPct <= 50
@@ -453,11 +489,11 @@ export default function Hud() {
                 </div>
 
                 {/* Right: Punch Arcade Buttons (Desktop / wide screens; mobile uses swipe gestures) */}
-                <div className="pointer-events-auto hidden md:flex items-stretch gap-1.5 shrink-0">
+                <div className="pointer-events-auto hidden md:flex items-stretch gap-1 shrink-0">
                     <button
                         type="button"
                         disabled={!jabReady}
-                        className={`px-btn px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black ${jabReady ? "bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${jabReady ? "bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_left')}
                     >
                         ← L [←+J]
@@ -465,7 +501,7 @@ export default function Hud() {
                     <button
                         type="button"
                         disabled={!jabReady}
-                        className={`px-btn px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black ${jabReady ? "bg-cyan-400 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${jabReady ? "bg-cyan-400 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_up')}
                     >
                         ↑ UP [↑+J]
@@ -473,7 +509,7 @@ export default function Hud() {
                     <button
                         type="button"
                         disabled={!jabReady}
-                        className={`px-btn px-2.5 py-1.5 lg:px-4 lg:py-2 text-[10px] lg:text-sm font-black ${jabReady ? "bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
+                        className={`px-btn px-2 py-1.5 xl:px-3 xl:py-2 text-[10px] xl:text-xs font-black whitespace-nowrap ${jabReady ? "bg-sky-500 text-slate-950" : "border-slate-700 bg-slate-900 text-slate-500 opacity-60"}`}
                         onPointerDown={() => dispatchBoxingAction('jab_right')}
                     >
                         R → [→+J]

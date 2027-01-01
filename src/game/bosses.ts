@@ -15,6 +15,8 @@ export interface BossAttackDef {
     bestAvoid: 'left' | 'right' | 'duck';
     label: string;
     signature?: StolenSkillId;
+    bossSignature?: 'empress_aurora';
+    mustParry?: boolean;
 }
 
 export interface BossPhase2Def {
@@ -313,7 +315,53 @@ export const BOSSES: BossDef[] = [
                     bestAvoid: 'duck',
                     label: 'ABSOLUTE ZERO SLAM',
                 },
+                {
+                    kind: 'overhead_slam',
+                    windupSec: 0.62,
+                    damage: 32,
+                    counterWindowSec: 0.72,
+                    bestAvoid: 'duck',
+                    label: 'AURORA CATACLYSM',
+                    bossSignature: 'empress_aurora',
+                },
             ],
         },
+    },
+];
+
+export const DRAGON_ATTACKS: BossAttackDef[] = [
+    {
+        kind: 'left_hook',
+        windupSec: 0.42,
+        damage: 24,
+        counterWindowSec: 0.55,
+        bestAvoid: 'right',
+        label: 'WYVERN CLAW L',
+    },
+    {
+        kind: 'right_hook',
+        windupSec: 0.42,
+        damage: 24,
+        counterWindowSec: 0.55,
+        bestAvoid: 'left',
+        label: 'WYVERN CLAW R',
+    },
+    {
+        kind: 'overhead_slam',
+        windupSec: 0.56,
+        damage: 30,
+        counterWindowSec: 0.72,
+        bestAvoid: 'duck',
+        label: 'TAIL CRUSH',
+    },
+    {
+        kind: 'flurry',
+        windupSec: 0.85,
+        damage: 36,
+        counterWindowSec: 0.9,
+        bestAvoid: 'duck',
+        label: 'GLACIAL ROAR',
+        signature: 'spring_counter',
+        mustParry: true,
     },
 ];

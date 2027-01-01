@@ -32,9 +32,15 @@ import * as groundSlamFx from 'pixelfx/fx/impacts/ground-slam';
 import * as heavyLandingFx from 'pixelfx/fx/impacts/heavy-landing';
 import * as parryFx from 'pixelfx/fx/impacts/parry';
 import * as cartoonPowFx from 'pixelfx/fx/explosions/cartoon-pow';
+import * as smallExplosionFx from 'pixelfx/fx/explosions/small-explosion';
 import * as confettiFx from 'pixelfx/fx/ui/confetti';
 import * as exclamationFx from 'pixelfx/fx/ui/exclamation';
-import { BOSSES, type BossAttackDef, type BossDef } from './bosses.ts';
+import * as uppercutFx from 'pixelfx/fx/melee/uppercut';
+import * as divineShieldFx from 'pixelfx/fx/holy/divine-shield';
+import * as timeStopFx from 'pixelfx/fx/arcane/time-stop';
+import * as slowedFx from 'pixelfx/fx/status/slowed';
+import * as frostBreathFx from 'pixelfx/fx/ice/frost-breath';
+import { BOSSES, DRAGON_ATTACKS, type BossAttackDef, type BossDef } from './bosses.ts';
 import { sfx } from './audio.ts';
 import { PixelFxLayer, type DomainFxId } from './pixelFxLayer.ts';
 import { createTouchController } from './touchControls.ts';
@@ -80,6 +86,8 @@ type BossPhaseState =
 const DEV_TEST_FINAL_PHASE = false;
 // TEMPORARY TEST FLAG: set to true for one-hit kill on bosses
 const DEV_ONE_HIT_KILL = false;
+// TEMPORARY TEST FLAG: set to true so player HP never drops below 1 (cannot die)
+const DEV_GOD_MODE = false;
 
 const ACTION_LISTENERS = new Set<(action: PlayerAction) => void>();
 
@@ -416,17 +424,27 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
 
     const activePhase2 = () => (bossPhase === 2 && bossDef.phase2 ? bossDef.phase2 : null);
     const activeMaxHp = () => (dragonActive ? DRAGON_MAX_HP : (activePhase2()?.maxHp ?? bossDef.maxHp));
-    const activeAttacks = () => activePhase2()?.attacks ?? bossDef.attacks;
+    const activeAttacks = () => (dragonActive ? DRAGON_ATTACKS : (activePhase2()?.attacks ?? bossDef.attacks));
     const activeBossSignatureAttack = (): BossAttackDef | null => {
         const list = activeAttacks();
-        const sigs = list.filter((a) => Boolean(a.signature));
+        const sigs = list.filter((a) => Boolean(a.signature || a.bossSignature));
+        if (bossPhase === 2 && !dragonActive && bossDef.id === 'empress_glacier') {
+            // 50/50: her own signature skill OR the original random pick from Phase 2 skills
+            if (sigs.length > 0 && Math.random() < 0.5) {
+                return sigs[Math.floor(Math.random() * sigs.length)];
+            }
+            const normals = list.filter((a) => !a.signature && !a.bossSignature);
+            if (normals.length > 0) {
+                return normals[Math.floor(Math.random() * normals.length)];
+            }
+        }
         if (sigs.length > 0) return sigs[Math.floor(Math.random() * sigs.length)];
         const heavy = list.find((a) => a.kind === 'flurry' || a.kind === 'overhead_slam');
         return heavy ?? list[list.length - 1] ?? null;
     };
     const activeBossSignatureLabel = (): string => {
         const list = activeAttacks();
-        const sig = list.find((a) => Boolean(a.signature));
+        const sig = list.find((a) => Boolean(a.signature || a.bossSignature));
         if (sig) return sig.label.replace(/ [LR]$/, '');
         const heavy = list.find((a) => a.kind === 'flurry' || a.kind === 'overhead_slam');
         return heavy?.label ?? 'SIGNATURE';
@@ -890,18 +908,19 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                 score += 5000 + timeBonus;
                 submitLeaderboardSafe(score);
                 void clearCheckpoint();
-                pendingKoHud = null;
-                bossState = 'ko';
                 koElapsed = 0;
-                koDuration = 1.5;
                 koFxStep = 0;
-                stateTimer = koDuration;
                 let outroActive: 'spare_empress' | 'finish_empress' | 'finish_all' = 'finish_empress';
+                let defeatBanner = `${bossDef.name} DEFEATED!`;
                 if (route === 'all_spare') {
+                    bossState = 'ko';
+                    koDuration = 2.6;
                     sfx.bell();
                     pixelFx.spawn(snowflakeBurstFx, 0.5, 0.42, 1.1, { palette: AURORA_PALETTE });
                     outroActive = 'spare_empress';
                 } else if (route === 'all_eliminate') {
+                    bossState = 'eliminate_dissolve';
+                    koDuration = 2.8;
                     sfx.armorBreak();
                     addTrauma(0.8);
                     triggerHitStop(0.12);
@@ -909,18 +928,29 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                     pixelFx.spawn(snowflakeBurstFx, 0.5, 0.42, 1.4, { palette: AURORA_PALETTE });
                     pixelFx.spawn(snowflakeBurstFx, 0.5, 0.6, 1.2);
                     outroActive = 'finish_all';
+                    defeatBanner = 'GLACIAL WYVERN DEFEATED!';
                 } else {
+                    bossState = 'ko';
+                    koDuration = 2.6;
                     sfx.ko();
                     addTrauma(0.6);
                     triggerHitStop(0.09);
                     pixelFx.spawn(snowflakeBurstFx, 0.5, 0.42, 1.1);
                 }
-                syncHud({
+                stateTimer = koDuration;
+                pendingKoHud = {
                     bossDecisions: { ...bossDecisions },
                     hasCheckpoint: false,
                     runStatus: 'victory',
                     outroActive,
                     bannerText: '',
+                    newlyStolenSkill: null,
+                };
+                syncHud({
+                    bossDecisions: { ...bossDecisions },
+                    hasCheckpoint: false,
+                    runStatus: 'fighting',
+                    bannerText: defeatBanner,
                     newlyStolenSkill: null,
                 });
             } else {
@@ -1141,6 +1171,7 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             k === 'w' ||
             k === 'j' ||
             k === 'z' ||
+            k === 'x' ||
             k === '1' ||
             k === '2' ||
             k === '3' ||
@@ -1154,6 +1185,12 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
         e.preventDefault();
         heldKeys.add(e.code);
         if (e.repeat) return;
+
+        if (store.get().runStatus === 'boss_choice') {
+            if (k === 'z') handleAction('spare_boss');
+            else if (k === 'x') handleAction('eliminate_boss');
+            return;
+        }
 
         if (k === 'a' || k === 'arrowleft') {
             if (bossState !== 'open') handleAction('dodge_left');
@@ -1403,7 +1440,8 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
 
             // Charge Boss Energy bar passively so every boss reliably unleashes its signature skill
             if (bossState !== 'ko' && bossState !== 'eliminate_dissolve' && bossState !== 'disguise' && bossState !== 'reveal' && bossState !== 'phase_shift') {
-                const chargeRate = (bossPhase === 2 ? 15 : 12) * (mintSlowTimer > 0 ? 0.6 : 1);
+                const baseChargeRate = dragonActive ? 28 : bossPhase === 2 ? 24 : 20;
+                const chargeRate = baseChargeRate * (mintSlowTimer > 0 ? 0.6 : 1);
                 bossEnergy = Math.min(100, bossEnergy + dt * chargeRate);
                 const bucket = bossEnergy >= 100 ? 100 : Math.floor(bossEnergy / 5) * 5;
                 if (bucket !== lastSyncedBossEnergy) {
@@ -1616,25 +1654,40 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                     sfx.telegraph();
                     pixelFx.spawn(exclamationFx, 0.5, 0.2, 0.65);
 
-                    if (currentAttack.signature === 'icicle_uppercut') {
+                    if (currentAttack.mustParry) {
+                        if (frostMeter < 45) frostMeter = 45;
+                        sfx.armorBreak();
+                        sfx.skillSpring();
+                        pixelFx.spawn(blizzardVortexFx, 0.5, 0.58, 1.35, { palette: AURORA_PALETTE });
+                        pixelFx.spawn(frostBreathFx, 0.5, 0.62, 1.2, { palette: AURORA_PALETTE });
+                    } else if (currentAttack.signature === 'icicle_uppercut') {
                         sfx.skillUppercut();
-                        spawnFxSprite('fx_icicle_uppercut', cx, cy - 165, 220, -45);
+                        pixelFx.spawn(uppercutFx, 0.5, 0.62, 0.85);
+                        pixelFx.spawn(iceSpikesFx, 0.5, 0.72, 1.05);
                     } else if (currentAttack.signature === 'spring_counter') {
                         sfx.skillSpring();
                         bossCoilGuardTimer = 0.55; // Visible spring-coil guard deflect during windup
-                        spawnFxSprite('fx_spring_parry', cx, cy - 165, 215, -30);
+                        pixelFx.spawn(divineShieldFx, 0.5, 0.62, 0.58);
+                        pixelFx.spawn(parryFx, 0.5, 0.52, 0.72);
                     } else if (currentAttack.signature === 'thermal_dash') {
                         sfx.skillUppercut();
-                        spawnFxSprite('fx_thermal_dash', cx, cy - 165, 220, -40);
+                        pixelFx.spawn(smallExplosionFx, 0.5, 0.72, 0.8);
+                        pixelFx.spawn(critHitFx, 0.5, 0.58, 0.65);
+                    } else if (currentAttack.bossSignature === 'empress_aurora') {
+                        sfx.armorBreak();
+                        sfx.skillUppercut();
+                        pixelFx.spawn(starFallFx, 0.5, 0.35, 1.05, { palette: AURORA_PALETTE });
+                        pixelFx.spawn(frostNovaFx, 0.5, 0.72, 1.35, { palette: AURORA_PALETTE });
                     } else if (currentAttack.signature === 'peppermint_slow') {
                         sfx.skillSpring();
-                        spawnFxSprite('fx_mint_freeze', cx, cy - 165, 225, -25);
+                        pixelFx.spawn(timeStopFx, 0.5, 0.52, 0.95);
+                        pixelFx.spawn(slowedFx, 0.5, 0.64, 1.05);
                     } else {
                         pixelFx.spawn(frostNovaFx, 0.5, 0.74, 1.25);
                     }
                     syncHud();
                 } else {
-                    const normalList = list.filter((a) => !a.signature);
+                    const normalList = list.filter((a) => !a.signature && !a.bossSignature);
                     const pool = normalList.length > 0 ? normalList : list;
                     currentAttack = pool[Math.floor(Math.random() * pool.length)];
                     bossState = 'windup';
@@ -1655,18 +1708,20 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
             bossContainer.position.set(cx + lean * 110, cy);
             bossContainer.scale.set(1.06, 0.94);
 
-            const arrow =
-                currentAttack.bestAvoid === 'left'
-                    ? '<< DODGE LEFT!'
-                    : currentAttack.bestAvoid === 'right'
-                      ? 'DODGE RIGHT! >>'
-                      : 'vv GUARD / DUCK! vv';
-            const avoidDir: 'left' | 'right' | 'down' =
-                currentAttack.bestAvoid === 'left'
-                    ? 'left'
-                    : currentAttack.bestAvoid === 'right'
-                      ? 'right'
-                      : 'down';
+            const arrow = currentAttack.mustParry
+                ? '★ PARRY ONLY! [2] ★'
+                : currentAttack.bestAvoid === 'left'
+                  ? '<< DODGE LEFT!'
+                  : currentAttack.bestAvoid === 'right'
+                    ? 'DODGE RIGHT! >>'
+                    : 'vv GUARD / DUCK! vv';
+            const avoidDir: 'left' | 'right' | 'down' | 'up' = currentAttack.mustParry
+                ? 'up'
+                : currentAttack.bestAvoid === 'left'
+                  ? 'left'
+                  : currentAttack.bestAvoid === 'right'
+                    ? 'right'
+                    : 'down';
             // Keep world text out of the top HUD on portrait; edge chevrons + HUD pill stay clear
             telegraphText.text = arrow;
             telegraphText.position.set(cx, h * 0.44);
@@ -1691,6 +1746,17 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                     stateTimer = 1.25;
                     telegraphText.text = '';
                     damageBoss(32, true, true);
+                } else if (currentAttack.mustParry) {
+                    // Un-dodgeable & un-guardable signature move — only Spring-Snap Parry [2] stops it!
+                    playerHp = Math.max(DEV_GOD_MODE ? 1 : 0, playerHp - currentAttack.damage);
+                    combo = 0;
+                    playerHitFlash = 0.3;
+                    playerChillTimer = 1.6;
+                    sfx.playerHit();
+                    sfx.armorBreak();
+                    addTrauma(0.75);
+                    triggerHitStop(0.08);
+                    pixelFx.spawn(frostNovaFx, 0.5, 0.72, 1.1, { palette: AURORA_PALETTE });
                 } else {
                     const avoided =
                         (currentAttack.bestAvoid === 'left' && dodgeDir === -1) ||
@@ -1715,12 +1781,11 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                             currentAttack.signature === 'icicle_uppercut'
                                 ? Math.round(currentAttack.damage * 0.42)
                                 : Math.round(currentAttack.damage * 0.3);
-                        playerHp = Math.max(0, playerHp - chip);
+                        playerHp = Math.max(DEV_GOD_MODE ? 1 : 0, playerHp - chip);
                         sfx.block();
                         addTrauma(0.2);
-                        syncHud();
                     } else {
-                        playerHp = Math.max(0, playerHp - currentAttack.damage);
+                        playerHp = Math.max(DEV_GOD_MODE ? 1 : 0, playerHp - currentAttack.damage);
                         combo = 0;
                         playerHitFlash = 0.22;
                         if (currentAttack.signature === 'peppermint_slow') {
@@ -1730,13 +1795,15 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
                         addTrauma(0.55);
                         triggerHitStop(0.06);
                         pixelFx.spawn(bluntHitFx, 0.5, 0.72, 0.45);
-                        if (playerHp <= 0) {
-                            submitLeaderboardSafe(score);
-                            respawnTimer = 1.4;
-                            syncHud({ runStatus: 'player_ko', bannerText: 'KNOCKED OUT! RESPAWNING...' });
-                        } else {
-                            syncHud();
-                        }
+                    }
+                }
+                if (bossState === 'strike') {
+                    if (playerHp <= 0) {
+                        submitLeaderboardSafe(score);
+                        respawnTimer = 1.4;
+                        syncHud({ runStatus: 'player_ko', bannerText: 'KNOCKED OUT! RESPAWNING...' });
+                    } else {
+                        syncHud();
                     }
                 }
             }
