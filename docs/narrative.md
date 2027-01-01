@@ -10,7 +10,8 @@ A winter challenger fights through 5 disguised bosses to stop **Empress Glacier*
 - **Baron Peppermint (`baron_peppermint`):** *"Classy footwork... bitter finish. Use the mint chill to slow the storm ahead."*
 - **Empress Glacier — Phase 1 (`empress_glacier`):** *"You broke my outer court? Good—now witness the true sovereign of eternal winter."*
 
-## Final Choice & Epilogue (Non-Blocking Win Condition)
-After defeating **Empress Glacier — True Form (Phase 2)**, the player chooses one ending. **Both count as a Run Victory** for completion, rank, and leaderboard submission:
-- **Spare & Marry:** *"The blizzard parts into aurora vows—winter stays, but now the Queen shares the warmth."*
-- **Defeat Once & For All:** *"The final crown shatters in silence—eternal winter ends, and the dawn returns."*
+## Predetermined Endings (No Final Choice)
+Once **Empress Glacier — True Form (Phase 2)** is defeated, the player **no longer gets a choice** (`final_choice` is removed). All 3 endings are already locked in by the **Spare / Eliminate** decisions made on the 4 previous bosses (`chilly_champ`, `jack_gift`, `coal_yeti`, `baron_peppermint`). **All 3 count equally as a Run Victory** (`VictoryBonus = 5000 + timeBonus`) for completion, rank, and leaderboard submission:
+- **Spare End (4/4 spared):** Automatically plays after defeating Empress Glacier Phase 2. She is spared, her dragon carries her away, and the other bosses each go their separate ways or return to their families.
+- **Neutral (1–3 eliminated):** Automatically plays after defeating Empress Glacier Phase 2. Reuses the original `finish_empress` ("Finish") ending from the initial scenario.
+- **Finish End (4/4 eliminated):** After clearing Empress Glacier's 2 phases, the player automatically faces her giant **Dragon**. Upon defeating it, both the Queen and her dragon dissolve (like snowflakes), and the rest plays out like **Neutral**.

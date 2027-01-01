@@ -14,9 +14,7 @@
  *  12.77 - 14.35s : Shot 6 — Empress Glacier (100% static still, no extra FX)
  */
 import { Assets, Container, Graphics, Sprite, Texture, type Application } from 'pixi.js';
-import { sfx } from './audio.ts';
 import { setIntroElapsed } from '../data/storyLines.ts';
-import { store } from '../state/store.ts';
 import type { Stage } from './stage.ts';
 import type { Scene } from './boxingScene.ts';
 
@@ -214,83 +212,14 @@ export function createIntroScene(
 
     let elapsed = 0;
     let lastStoryEmit = -1;
-    let lastShot = 0;
     let finished = false;
     let destroyed = false;
 
-    const introAudio = typeof Audio !== 'undefined' ? new Audio('audio/intro_theme.mp3') : null;
-    if (introAudio) {
-        introAudio.preload = 'auto';
-        introAudio.loop = false;
-        introAudio.volume = 0.85;
-    }
-    let audioFailed = false;
-    let needsAudioUnlock = false;
-    let audioStarted = false;
-
-    const onAudioError = () => {
-        audioFailed = true;
-    };
-    introAudio?.addEventListener('error', onAudioError);
-
-    const stopAudio = () => {
-        if (!introAudio) return;
-        try {
-            introAudio.pause();
-            introAudio.currentTime = 0;
-        } catch { /* ignore */ }
-    };
-
-    const syncAudioPlayback = (forceSeek = false) => {
-        if (!introAudio || audioFailed || destroyed || finished) return;
-        const { muted, paused } = store.get();
-        introAudio.muted = muted;
-        if (paused || muted) {
-            if (!introAudio.paused) introAudio.pause();
-            return;
-        }
-        if (
-            (forceSeek || Math.abs(introAudio.currentTime - elapsed) > 0.2) &&
-            introAudio.readyState >= 1
-        ) {
-            try {
-                introAudio.currentTime = Math.max(0, Math.min(TOTAL_DURATION, elapsed));
-            } catch { /* ignore seek race */ }
-        }
-        if (introAudio.paused) {
-            const p = introAudio.play();
-            if (p && typeof p.then === 'function') {
-                p.then(() => {
-                    audioStarted = true;
-                    needsAudioUnlock = false;
-                }).catch(() => {
-                    needsAudioUnlock = true;
-                });
-            } else {
-                audioStarted = true;
-                needsAudioUnlock = false;
-            }
-        }
-    };
-
-    const onUserGesture = () => {
-        if (destroyed || finished) return;
-        if (needsAudioUnlock || !audioStarted) {
-            syncAudioPlayback(true);
-        }
-    };
-
-    const unsubStore = store.subscribe(() => {
-        syncAudioPlayback(false);
-    });
-
     setIntroElapsed(0);
-    syncAudioPlayback(true);
 
     const finish = () => {
         if (finished || destroyed) return;
         finished = true;
-        stopAudio();
         setRoundPixels(savedRoundPixels);
         onDone();
     };
@@ -299,12 +228,9 @@ export function createIntroScene(
         if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
             e.preventDefault();
             finish();
-            return;
         }
-        onUserGesture();
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('pointerdown', onUserGesture, { passive: true });
 
     const placeStatic = (sprite: Sprite, texture: Texture, w: number, h: number, alpha: number) => {
         sprite.visible = alpha > 0;
@@ -333,26 +259,11 @@ export function createIntroScene(
             setIntroElapsed(elapsed);
         }
 
-        if (
-            introAudio &&
-            !audioFailed &&
-            !introAudio.paused &&
-            !store.get().muted &&
-            !store.get().paused &&
-            introAudio.readyState >= 2 &&
-            Math.abs(introAudio.currentTime - elapsed) > 0.25
-        ) {
-            try {
-                introAudio.currentTime = Math.max(0, Math.min(TOTAL_DURATION, elapsed));
-            } catch { /* ignore seek race */ }
-        }
-
         const w = stage.designWidth();
         const h = stage.height;
         bg.clear().rect(0, 0, w, h).fill({ color: BG_HEX });
 
         if (elapsed < SHOT1_END) {
-            if (lastShot !== 1) lastShot = 1;
             setRoundPixels(0);
             groupSprite.visible = true;
             shotA.visible = false;
@@ -373,10 +284,6 @@ export function createIntroScene(
         for (let i = 0; i < PORTRAIT_SHOTS.length; i++) {
             const spec = PORTRAIT_SHOTS[i];
             if (elapsed < spec.end) {
-                if (lastShot !== i + 2) {
-                    lastShot = i + 2;
-                    if (audioFailed || !introAudio) sfx.introCut();
-                }
                 placeStatic(shotA, portraits[i].texture, w, h, 1);
                 shotB.visible = false;
                 return;
@@ -384,10 +291,6 @@ export function createIntroScene(
             if (i + 1 < PORTRAIT_SHOTS.length) {
                 const nextSpec = PORTRAIT_SHOTS[i + 1];
                 if (elapsed < nextSpec.start) {
-                    if (lastShot !== i + 3) {
-                        lastShot = i + 3;
-                        if (audioFailed || !introAudio) sfx.introCut();
-                    }
                     const t = Math.max(0, Math.min(1, (elapsed - spec.end) / Math.max(1e-6, nextSpec.start - spec.end)));
                     placeStatic(shotA, portraits[i].texture, w, h, 1);
                     placeStatic(shotB, portraits[i + 1].texture, w, h, t);
@@ -407,16 +310,8 @@ export function createIntroScene(
         destroy() {
             if (destroyed) return;
             destroyed = true;
-            unsubStore();
-            stopAudio();
-            if (introAudio) {
-                introAudio.removeEventListener('error', onAudioError);
-                introAudio.src = '';
-                introAudio.load();
-            }
             setRoundPixels(savedRoundPixels);
             window.removeEventListener('keydown', onKeyDown);
-            window.removeEventListener('pointerdown', onUserGesture);
             app.ticker.remove(tick);
             root.destroy({ children: true });
             for (const tex of ownedTextures) {

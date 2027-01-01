@@ -10,8 +10,37 @@ export type StolenSkillId =
     | 'thermal_dash'
     | 'peppermint_slow';
 
-export type RunStatus = 'intro' | 'fighting' | 'boss_ko' | 'player_ko' | 'final_choice' | 'victory';
-export type OutroBranch = 'finish_empress' | 'spare_empress';
+export type BossDecision = 'spare' | 'eliminate';
+export type RouteType = 'all_spare' | 'mixed' | 'all_eliminate';
+
+export const PRE_FINAL_BOSS_IDS = [
+    'chilly_champ',
+    'jack_gift',
+    'coal_yeti',
+    'baron_peppermint',
+] as const;
+
+export type RunStatus =
+    | 'intro'
+    | 'fighting'
+    | 'boss_ko'
+    | 'boss_choice'
+    | 'player_ko'
+    | 'victory';
+export type OutroBranch = 'finish_empress' | 'spare_empress' | 'finish_all';
+
+export function getRouteType(bossDecisions: Record<string, BossDecision>): RouteType {
+    let eliminated = 0;
+    let spared = 0;
+    for (const id of PRE_FINAL_BOSS_IDS) {
+        const d = bossDecisions[id];
+        if (d === 'eliminate') eliminated += 1;
+        else if (d === 'spare') spared += 1;
+    }
+    if (eliminated === PRE_FINAL_BOSS_IDS.length) return 'all_eliminate';
+    if (eliminated === 0 && spared === PRE_FINAL_BOSS_IDS.length) return 'all_spare';
+    return 'mixed';
+}
 
 export interface AppState {
     phase: 'loading' | 'menu' | 'playing';
@@ -55,6 +84,8 @@ export interface AppState {
     domainName: string;
 
     unlockedSkills: StolenSkillId[];
+    bossDecisions: Record<string, BossDecision>;
+    hasCheckpoint: boolean;
     runStatus: RunStatus;
     bannerText: string;
     newlyStolenSkill: string | null;
@@ -103,6 +134,8 @@ let state: AppState = {
     domainName: 'ALPINE SNOWFIELD ARENA',
 
     unlockedSkills: [],
+    bossDecisions: {},
+    hasCheckpoint: false,
     runStatus: 'intro',
     bannerText: '',
     newlyStolenSkill: null,

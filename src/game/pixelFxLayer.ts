@@ -52,6 +52,33 @@ interface SnowFlake {
     colorIdx: 0 | 1 | 2;
 }
 
+interface BlowingLeaf {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    swayAmp: number;
+    swayFreq: number;
+    phase: number;
+    flipFreq: number;
+    kind: 'pine' | 'amber' | 'frost';
+}
+
+interface SkyBird {
+    x: number;
+    y: number;
+    vx: number;
+    flapFreq: number;
+    phase: number;
+}
+
+interface GlintSpot {
+    x: number;
+    y: number;
+    freq: number;
+    phase: number;
+}
+
 interface WaterfallSpec {
     x: number; // center x
     y0: number;
@@ -66,25 +93,23 @@ interface WaterfallSpec {
 
 const DOMAIN_FALLS: Record<DomainFxId, WaterfallSpec[]> = {
     chilly_champ: [
-        { x: 74, y0: 132, y1: 192, w: 10, speed: 24, color: 'rgba(222,238,251,0.55)', foamColor: 'rgba(252,243,225,0.65)', mistColor: 'rgba(222,238,251,0.3)', mist: false },
+        { x: 86, y0: 135, y1: 171, w: 10, speed: 24, color: 'rgba(222,238,251,0.55)', foamColor: 'rgba(252,243,225,0.65)', mistColor: 'rgba(232,244,255,0.38)', mist: true },
     ],
     jack_gift: [],
     coal_yeti: [
-        { x: 108, y0: 106, y1: 188, w: 16, speed: 34, color: 'rgba(186,214,222,0.42)', foamColor: 'rgba(241,245,249,0.5)', mistColor: 'rgba(203,213,225,0.28)', mist: true },
+        { x: 108, y0: 106, y1: 171, w: 16, speed: 34, color: 'rgba(186,214,222,0.42)', foamColor: 'rgba(241,245,249,0.5)', mistColor: 'rgba(203,213,225,0.28)', mist: true },
     ],
     baron_peppermint: [
-        { x: 86, y0: 46, y1: 190, w: 30, speed: 46, color: 'rgba(153,246,228,0.4)', foamColor: 'rgba(204,251,241,0.55)', mistColor: 'rgba(153,246,228,0.26)', mist: true },
-        { x: 134, y0: 86, y1: 190, w: 18, speed: 40, color: 'rgba(94,234,212,0.36)', foamColor: 'rgba(204,251,241,0.48)', mistColor: 'rgba(153,246,228,0.22)', mist: true },
-        { x: 346, y0: 86, y1: 190, w: 18, speed: 42, color: 'rgba(94,234,212,0.36)', foamColor: 'rgba(204,251,241,0.48)', mistColor: 'rgba(153,246,228,0.22)', mist: true },
-        { x: 394, y0: 46, y1: 190, w: 30, speed: 48, color: 'rgba(153,246,228,0.4)', foamColor: 'rgba(204,251,241,0.55)', mistColor: 'rgba(153,246,228,0.26)', mist: true },
+        { x: 106, y0: 86, y1: 171, w: 24, speed: 44, color: 'rgba(153,246,228,0.4)', foamColor: 'rgba(204,251,241,0.55)', mistColor: 'rgba(153,246,228,0.26)', mist: true },
+        { x: 366, y0: 104, y1: 171, w: 16, speed: 40, color: 'rgba(94,234,212,0.36)', foamColor: 'rgba(204,251,241,0.48)', mistColor: 'rgba(153,246,228,0.22)', mist: true },
     ],
     empress_glacier: [
-        { x: 108, y0: 72, y1: 188, w: 22, speed: 30, color: 'rgba(125,211,252,0.35)', foamColor: 'rgba(224,242,254,0.48)', mistColor: 'rgba(186,230,253,0.24)', mist: true },
-        { x: 372, y0: 72, y1: 188, w: 22, speed: 32, color: 'rgba(125,211,252,0.35)', foamColor: 'rgba(224,242,254,0.48)', mistColor: 'rgba(186,230,253,0.24)', mist: true },
+        { x: 112, y0: 102, y1: 171, w: 17, speed: 30, color: 'rgba(125,211,252,0.35)', foamColor: 'rgba(224,242,254,0.48)', mistColor: 'rgba(186,230,253,0.24)', mist: true },
+        { x: 368, y0: 98, y1: 171, w: 17, speed: 32, color: 'rgba(125,211,252,0.35)', foamColor: 'rgba(224,242,254,0.48)', mistColor: 'rgba(186,230,253,0.24)', mist: true },
     ],
     empress_glacier_p2: [
-        { x: 108, y0: 72, y1: 188, w: 22, speed: 52, color: 'rgba(103,232,249,0.52)', foamColor: 'rgba(240,253,255,0.68)', mistColor: 'rgba(103,232,249,0.34)', mist: true },
-        { x: 372, y0: 72, y1: 188, w: 22, speed: 54, color: 'rgba(192,132,252,0.45)', foamColor: 'rgba(240,253,255,0.68)', mistColor: 'rgba(192,132,252,0.3)', mist: true },
+        { x: 112, y0: 102, y1: 171, w: 17, speed: 50, color: 'rgba(103,232,249,0.5)', foamColor: 'rgba(240,253,255,0.65)', mistColor: 'rgba(103,232,249,0.32)', mist: true },
+        { x: 368, y0: 98, y1: 171, w: 17, speed: 52, color: 'rgba(192,132,252,0.42)', foamColor: 'rgba(240,253,255,0.65)', mistColor: 'rgba(192,132,252,0.28)', mist: true },
     ],
 };
 
@@ -96,6 +121,9 @@ export class PixelFxLayer {
     private readonly backCtx: CanvasRenderingContext2D;
     private readonly backTexture: Texture;
     private readonly flakes: SnowFlake[] = [];
+    private readonly leaves: BlowingLeaf[] = [];
+    private readonly birds: SkyBird[] = [];
+    private readonly glints: GlintSpot[] = [];
 
     private readonly fxBackFrame = createFrame(FX_W, FX_H);
     private readonly fxFrontFrame = createFrame(FX_W, FX_H);
@@ -158,6 +186,48 @@ export class PixelFxLayer {
                 size: big ? 2 : 1,
                 alpha: big ? 0.75 : 0.45 + Math.random() * 0.25,
                 colorIdx: (i % 3) as 0 | 1 | 2,
+            });
+        }
+
+        // Blowing pine needles, winter frost leaves & occasional crisp amber leaves
+        for (let i = 0; i < 20; i++) {
+            const r = i % 5;
+            const kind: 'pine' | 'amber' | 'frost' = r === 0 ? 'amber' : r % 2 === 0 ? 'pine' : 'frost';
+            this.leaves.push({
+                x: Math.random() * BACK_W,
+                y: 80 + Math.random() * 175,
+                vx: 16 + Math.random() * 18,
+                vy: 4 + Math.random() * 8,
+                swayAmp: 5 + Math.random() * 6,
+                swayFreq: 1.4 + Math.random() * 1.4,
+                phase: Math.random() * Math.PI * 2,
+                flipFreq: 3.0 + Math.random() * 3.0,
+                kind,
+            });
+        }
+
+        // Distant gliding alpine birds
+        const birdSeeds: Array<[number, number, number, number, number]> = [
+            [72, 62, 9.5, 4.6, 0.2],
+            [208, 49, 7.8, 3.9, 1.9],
+            [355, 66, 11.2, 5.2, 3.7],
+        ];
+        for (const [x, y, vx, flapFreq, phase] of birdSeeds) {
+            this.birds.push({ x, y, vx, flapFreq, phase });
+        }
+
+        // Twinkling ice/snow sparkles on the frozen ring & banks
+        const glintSeeds: Array<[number, number]> = [
+            [142, 206], [176, 224], [218, 198], [262, 232], [308, 212],
+            [338, 226], [194, 240], [284, 202], [116, 188], [362, 190],
+            [62, 218], [414, 214], [156, 192], [322, 194],
+        ];
+        for (let i = 0; i < glintSeeds.length; i++) {
+            this.glints.push({
+                x: glintSeeds[i][0],
+                y: glintSeeds[i][1],
+                freq: 1.8 + (i % 4) * 0.65,
+                phase: i * 1.37,
             });
         }
 
@@ -240,6 +310,93 @@ export class PixelFxLayer {
         const t = this.elapsed;
         const d = this.domain;
         ctx.clearRect(0, 0, BACK_W, BACK_H);
+
+        // 0. Boss 1 (chilly_champ) living alpine world: birds, sun glints, bunting flutter
+        if (d === 'chilly_champ') {
+            // 0a. Soft sunlit halo pulse & rays around top-left sun (~96, 42)
+            const sunPulse = 0.06 + 0.05 * Math.sin(t * 1.4);
+            ctx.fillStyle = `rgba(255, 248, 220, ${sunPulse.toFixed(2)})`;
+            ctx.fillRect(78, 24, 36, 36);
+            ctx.fillRect(84, 18, 24, 48);
+            ctx.fillRect(72, 30, 48, 24);
+
+            // 0c. Distant gliding alpine birds (2-wing pixel silhouette)
+            ctx.fillStyle = 'rgba(42, 78, 122, 0.58)';
+            for (const b of this.birds) {
+                b.x += b.vx * dt;
+                if (b.x > BACK_W + 10) b.x = -10;
+                const bx = Math.round(b.x);
+                const by = Math.round(b.y + Math.sin(t * 0.9 + b.phase) * 2.5);
+                const flapUp = Math.sin(t * b.flapFreq + b.phase) > 0;
+                ctx.fillRect(bx, by, 1, 1);
+                if (flapUp) {
+                    ctx.fillRect(bx - 1, by - 1, 1, 1);
+                    ctx.fillRect(bx + 1, by - 1, 1, 1);
+                } else {
+                    ctx.fillRect(bx - 1, by + 1, 1, 1);
+                    ctx.fillRect(bx + 1, by + 1, 1, 1);
+                }
+            }
+
+            // 0d. Subtle wind-flutter shimmer on left & right wooden fence pennants
+            for (const xStart of [26, 384]) {
+                for (let k = 0; k < 5; k++) {
+                    const fx = xStart + k * 14;
+                    const wave = Math.sin(t * 5.2 + k * 1.15);
+                    if (wave > 0.35) {
+                        ctx.fillStyle = 'rgba(255, 250, 224, 0.42)';
+                        ctx.fillRect(fx, 165 + (wave > 0.72 ? 1 : 0), 2, 1);
+                    }
+                }
+            }
+
+            // 0e. Twinkling ice/snow crystal glints on the ring floor & snowbanks
+            for (const g of this.glints) {
+                const s = Math.sin(t * g.freq + g.phase);
+                if (s > 0.84) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                    ctx.fillRect(g.x, g.y, 1, 1);
+                    if (s > 0.93) {
+                        ctx.fillStyle = 'rgba(210, 240, 255, 0.55)';
+                        ctx.fillRect(g.x - 1, g.y, 1, 1);
+                        ctx.fillRect(g.x + 1, g.y, 1, 1);
+                        ctx.fillRect(g.x, g.y - 1, 1, 1);
+                        ctx.fillRect(g.x, g.y + 1, 1, 1);
+                    }
+                }
+            }
+
+            // 0f. Blowing pine needles, frost leaves & occasional crisp amber leaves
+            for (const lf of this.leaves) {
+                lf.x += lf.vx * dt;
+                lf.y += lf.vy * dt;
+                if (lf.x > BACK_W + 4) {
+                    lf.x = -4;
+                    lf.y = 78 + Math.random() * 170;
+                }
+                if (lf.y > BACK_H + 4) {
+                    lf.y = 76;
+                    lf.x = Math.random() * BACK_W;
+                }
+                const lx = Math.round(lf.x);
+                const ly = Math.round(lf.y + Math.sin(t * lf.swayFreq + lf.phase) * lf.swayAmp);
+                const flipped = Math.sin(t * lf.flipFreq + lf.phase) > 0;
+                if (lf.kind === 'pine') {
+                    ctx.fillStyle = 'rgba(42, 108, 88, 0.85)';
+                    ctx.fillRect(lx, ly, flipped ? 3 : 2, flipped ? 1 : 2);
+                    ctx.fillStyle = 'rgba(130, 198, 168, 0.65)';
+                    ctx.fillRect(lx, ly, 1, 1);
+                } else if (lf.kind === 'amber') {
+                    ctx.fillStyle = 'rgba(232, 148, 62, 0.9)';
+                    ctx.fillRect(lx, ly, 2, 2);
+                    ctx.fillStyle = 'rgba(255, 214, 130, 0.75)';
+                    ctx.fillRect(lx + (flipped ? 1 : 0), ly, 1, 1);
+                } else {
+                    ctx.fillStyle = 'rgba(196, 232, 250, 0.78)';
+                    ctx.fillRect(lx, ly, flipped ? 2 : 1, 1);
+                }
+            }
+        }
 
         // 1. Aurora shimmer ribbons (Empress Glacier P1 & P2)
         if (d === 'empress_glacier' || d === 'empress_glacier_p2') {

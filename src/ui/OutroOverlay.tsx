@@ -68,26 +68,26 @@ export default function OutroOverlay({ branch }: OutroOverlayProps) {
     const shown = active.text.slice(0, charCount);
     const hidden = active.text.slice(charCount);
     const isComplete = charCount >= active.text.length;
-    const isFinal = active.id === 'finish_3' || active.id === 'spare_3';
+    const isFinal =
+        active.id === 'finish_3' || active.id === 'spare_3' || active.id === 'finish_all_3';
     const isWedding = branch === 'spare_empress';
     const showCursor = !isComplete || Math.floor(elapsed * 2.5) % 2 === 0;
 
     return (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center pl-4 pr-28 sm:px-28 pb-safe-bottom">
             <div
-                className={`max-w-2xl border-2 bg-[#050814]/90 px-4 sm:px-6 py-2.5 sm:py-3 text-center font-mono shadow-[4px_4px_0_#020617] ${
+                className={`max-w-2xl px-4 sm:px-6 py-2.5 sm:py-3 text-center font-mono ${
                     isFinal
                         ? isWedding
-                            ? 'border-pink-300 text-pink-100 shadow-[0_0_22px_rgba(244,114,182,0.5),4px_4px_0_#020617]'
-                            : 'border-amber-300 text-amber-100 shadow-[0_0_22px_rgba(251,191,36,0.5),4px_4px_0_#020617]'
+                            ? 'px-panel-pink text-pink-100'
+                            : 'px-panel-gold text-amber-100'
                         : isWedding
-                          ? 'border-pink-300/85 text-slate-100'
-                          : 'border-sky-300/85 text-slate-100'
+                          ? 'px-panel-pink text-slate-100'
+                          : 'px-panel-ice text-slate-100'
                 }`}
-                style={{ imageRendering: 'pixelated' }}
             >
                 <div
-                    className={`mb-1 text-[10px] sm:text-xs font-black tracking-widest ${
+                    className={`mb-1 text-[10px] sm:text-xs font-black tracking-[0.2em] uppercase px-shadow ${
                         isWedding ? 'text-pink-300' : 'text-sky-300'
                     }`}
                 >

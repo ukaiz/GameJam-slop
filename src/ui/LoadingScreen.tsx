@@ -11,23 +11,31 @@ export default function LoadingScreen() {
     const progress = useStore((s) => s.loadProgress);
     const pct = Math.round(progress * 100);
     return (
-        <div className="flex h-full flex-col items-center justify-center gap-5 bg-run-canvas px-10 font-sans">
-            <h1 className="text-center font-display text-3xl font-bold tracking-tight text-run-text">
-                <span className="text-run-cyan">BOXING RUSH</span>
-            </h1>
-            <div
-                className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-run-track"
-                role="progressbar"
-                aria-valuenow={pct}
-                aria-valuemin={0}
-                aria-valuemax={100}
-            >
+        <div className="relative flex h-full flex-col items-center justify-center gap-5 bg-[#050814] px-8 font-mono">
+            <div className="px-scanlines absolute inset-0" />
+            <div className="px-panel-ice relative z-10 flex w-full max-w-sm flex-col items-center gap-4 px-6 py-6">
+                <p className="text-[10px] font-black tracking-[0.28em] text-sky-300 uppercase px-shadow">
+                    RUN.world Winter Jam
+                </p>
+                <h1 className="text-center text-3xl sm:text-4xl font-black tracking-wider text-sky-300 px-title-shadow">
+                    BOXING RUSH
+                </h1>
                 <div
-                    className="h-full rounded-full bg-run-cyan transition-[width] duration-200 ease-out"
-                    style={{ width: `${pct}%` }}
-                />
+                    className="px-bar h-4 w-full"
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                >
+                    <div
+                        className="px-bar-fill bg-sky-400 transition-[width] duration-150 ease-out"
+                        style={{ width: `${pct}%` }}
+                    />
+                </div>
+                <p className="text-xs font-black tracking-widest tabular-nums text-amber-300 uppercase px-shadow">
+                    LOADING... {pct}%
+                </p>
             </div>
-            <p className="text-[1.1rem] font-medium tabular-nums text-run-muted">Loading… {pct}%</p>
         </div>
     );
 }

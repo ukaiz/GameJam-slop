@@ -28,12 +28,9 @@ export default function StoryOverlay() {
     return (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-40 flex justify-center pl-4 pr-28 sm:px-28 pb-safe-bottom">
             <div
-                className={`max-w-2xl border-2 bg-[#050814]/85 px-4 sm:px-5 py-2 sm:py-2.5 text-center font-mono text-xs sm:text-base font-bold tracking-wide shadow-[4px_4px_0_#020617] ${
-                    isFinal
-                        ? 'border-sky-300 text-sky-100 shadow-[0_0_20px_rgba(56,189,248,0.5),4px_4px_0_#020617]'
-                        : 'border-slate-300/90 text-slate-100'
+                className={`max-w-2xl px-4 sm:px-5 py-2 sm:py-2.5 text-center font-mono text-xs sm:text-base font-bold tracking-wide px-shadow ${
+                    isFinal ? 'px-panel-ice text-sky-100' : 'px-panel text-slate-100'
                 }`}
-                style={{ imageRendering: 'pixelated' }}
             >
                 {shown}
             </div>

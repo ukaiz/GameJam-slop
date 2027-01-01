@@ -114,12 +114,15 @@ export function createOutroScene(
     const gloveSprite = new Sprite(Texture.EMPTY);
     gloveSprite.anchor.set(0.5, 0.5);
 
-    const defeat1Tex = getTex('ending_defeat_1', 'ending_scene1_punch');
+    const defeat1Tex = getTex('ending_defeat_1', 'domain_empress_glacier_p2');
     const defeat2Tex = getTex('ending_defeat_2', 'domain_empress_glacier_p2');
     const defeat3Tex = getTex('ending_defeat_3', 'domain_chilly_champ');
-    const spare1Tex = getTex('ending_spare_1', 'domain_empress_glacier_p2');
-    const spare2Tex = getTex('ending_spare_2', 'domain_empress_glacier_p2');
-    const spare3Tex = getTex('ending_spare_3', 'domain_chilly_champ');
+    const spare1Tex = getTex('ending_all_spare_1', 'ending_spare_1');
+    const spare2Tex = getTex('ending_all_spare_2', 'ending_spare_2');
+    const spare3Tex = getTex('ending_all_spare_3', 'ending_spare_3');
+    const finishAll1Tex = getTex('ending_finish_all_1', 'ending_defeat_1');
+    const finishAll2Tex = getTex('ending_finish_all_2', 'domain_chilly_champ');
+    const finishAll3Tex = getTex('ending_finish_all_3', 'ending_defeat_3');
 
     sceneLayer.addChild(bgPrevSprite, bgSprite, empressSprite, heroSprite, gloveSprite);
     root.addChild(bg, sceneLayer, fxLayer, titleText, subtitleText, overlayGfx);
@@ -235,6 +238,17 @@ export function createOutroScene(
                 subtitleText.text = 'ETERNAL WINTER DEFEATED';
                 subtitleText.style.fill = 0xbae6fd;
             }
+        } else if (branch === 'finish_all') {
+            if (currentBeat === 0) {
+                bgSprite.texture = finishAll1Tex;
+                coverStatic(bgSprite, finishAll1Tex, w, h);
+            } else if (currentBeat === 1) {
+                bgSprite.texture = finishAll2Tex;
+                coverStatic(bgSprite, finishAll2Tex, w, h);
+            } else {
+                bgSprite.texture = finishAll3Tex;
+                coverStatic(bgSprite, finishAll3Tex, w, h);
+            }
         } else {
             if (currentBeat === 0) {
                 bgSprite.texture = spare1Tex;
@@ -242,19 +256,9 @@ export function createOutroScene(
             } else if (currentBeat === 1) {
                 bgSprite.texture = spare2Tex;
                 coverStatic(bgSprite, spare2Tex, w, h);
-
-                titleText.text = 'WINTER WEDDING!';
-                titleText.style.fill = 0xfbcfe8;
-                subtitleText.text = 'A TRUCE SEALED WITH A RING';
-                subtitleText.style.fill = 0xfef08a;
             } else {
                 bgSprite.texture = spare3Tex;
                 coverStatic(bgSprite, spare3Tex, w, h);
-
-                titleText.text = 'HAPPILY EVER AFTER';
-                titleText.style.fill = 0xfbcfe8;
-                subtitleText.text = 'RULERS OF SNOW SURPRISE';
-                subtitleText.style.fill = 0xfef08a;
             }
         }
     };
@@ -282,25 +286,38 @@ export function createOutroScene(
                 sfx.victoryChime();
                 spawnBurst(w * 0.5, h * 0.28, 26, 'confetti', [0xfef08a, 0x7dd3fc, 0xffffff, 0xf97316], 200);
             }
+        } else if (branch === 'finish_all') {
+            if (nextBeat === 0) {
+                flash = 0.55;
+                trauma = 0.3;
+                sfx.armorBreak();
+                spawnBurst(w * 0.5, h * 0.44, 26, 'spark', [0xe0f2fe, 0x7dd3fc, 0xffffff], 180);
+            } else if (nextBeat === 1) {
+                flash = 0.38;
+                trauma = 0.0;
+                sfx.bell();
+                spawnBurst(w * 0.5, h * 0.35, 18, 'spark', [0xfef08a, 0xe0f2fe, 0xffffff], 130);
+            } else if (nextBeat === 2) {
+                flash = 0.3;
+                trauma = 0.0;
+                sfx.victoryChime();
+            }
         } else {
             if (nextBeat === 0) {
                 flash = 0.35;
                 trauma = 0.0;
                 sfx.gloveDrop();
-                spawnBurst(w * 0.5, h * 0.52, 14, 'heart', [0xf472b6, 0xfbcfe8, 0xfda4af], 125);
+                spawnBurst(w * 0.5, h * 0.52, 16, 'spark', [0x7dd3fc, 0xe0f2fe, 0xfef08a], 145);
             } else if (nextBeat === 1) {
-                flash = 0.45;
-                trauma = 0.12;
-                sfx.wedding();
-                sfx.confettiPop();
-                spawnBurst(w * 0.5, h * 0.35, 28, 'confetti', [0xf472b6, 0xfef08a, 0x7dd3fc, 0xffffff], 220);
-                spawnBurst(w * 0.5, h * 0.45, 16, 'heart', [0xf43f5e, 0xf472b6, 0xfbcfe8], 165);
+                flash = 0.32;
+                trauma = 0.0;
+                sfx.bell();
+                spawnBurst(w * 0.5, h * 0.42, 18, 'confetti', [0x7dd3fc, 0xfef08a, 0xffffff, 0xfda4af], 170);
             } else if (nextBeat === 2) {
                 flash = 0.36;
                 trauma = 0.0;
-                sfx.bell();
-                sfx.confettiPop();
-                spawnBurst(w * 0.5, h * 0.3, 24, 'heart', [0xf472b6, 0xfbcfe8, 0xfef08a], 175);
+                sfx.victoryChime();
+                spawnBurst(w * 0.5, h * 0.3, 22, 'spark', [0x7dd3fc, 0xfef08a, 0xfbcfe8, 0xffffff], 165);
             }
         }
     };
@@ -382,6 +399,28 @@ export function createOutroScene(
                     color: 0xffffff,
                     alpha: glint * 0.9,
                 });
+            }
+        } else if (branch === 'finish_all' && currentBeat === 2) {
+            // Subtle pixel soul wisps clinging right onto the back of the hoodie (x=0.233..0.377, y=0.278..0.552)
+            const wispColors = [0xbae6fd, 0xfbcfe8, 0xfde68a, 0x99f6e4];
+            const anchors = [0.285, 0.305, 0.322, 0.298];
+            for (let i = 0; i < 4; i++) {
+                const bx = w * anchors[i];
+                const driftT = (elapsed * 0.45 + i * 0.27) % 1;
+                const fade = Math.sin(driftT * Math.PI);
+                const baseAlpha = (0.26 + 0.14 * (0.5 + 0.5 * Math.sin(elapsed * 1.8 + i * 1.7))) * fade;
+                // Pixel ribbon trail clinging close up the hoodie fabric
+                for (let s = 0; s < 5; s++) {
+                    const segT = Math.max(0, driftT - s * 0.055);
+                    const px = bx + Math.sin(elapsed * 1.6 + i * 2.1 + s * 0.9) * (4 + s * 1.2);
+                    const py = h * (0.52 - segT * 0.2);
+                    const sz = s === 0 ? 5 : s < 3 ? 4 : 3;
+                    const a = baseAlpha * (1 - s * 0.16);
+                    fxLayer.rect(Math.round(px), Math.round(py), sz, sz).fill({
+                        color: s === 0 ? 0xffffff : wispColors[i],
+                        alpha: a,
+                    });
+                }
             }
         }
 
