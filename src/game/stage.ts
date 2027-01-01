@@ -28,6 +28,9 @@ export function createStage(app: Application): Stage {
         const s = Math.max(0.01, Math.min(app.screen.width / DESIGN_WIDTH, app.screen.height / DESIGN_HEIGHT));
         root.scale.set(s);
         _designWidth = app.screen.width / s;
+        // Center vertically on portrait viewports so the top HUD never covers the boss's head
+        const slack = Math.max(0, app.screen.height - DESIGN_HEIGHT * s);
+        root.y = slack * 0.52;
         for (const cb of resizeCbs) cb();
     };
 

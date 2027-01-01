@@ -115,8 +115,8 @@ export default function Hud() {
     return (
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pt-safe-top pb-safe-bottom font-mono">
             {/* Top Bar: Score Box + Boss HP Battle Box + Menu */}
-            <div className="flex flex-wrap md:flex-nowrap items-start justify-between gap-1.5 sm:gap-3 px-2 sm:px-4 pt-1.5 sm:pt-3">
-                <div className="px-panel-ice px-2.5 sm:px-3 py-1 sm:py-1.5 min-w-0">
+            <div className="flex flex-wrap md:flex-nowrap items-start justify-between gap-1 sm:gap-3 px-1.5 sm:px-4 pt-1 sm:pt-3">
+                <div className="px-panel-ice px-2 sm:px-3 py-0.5 sm:py-1.5 min-w-0">
                     <div className="text-[10px] sm:text-sm font-black tracking-wider text-sky-300 tabular-nums leading-tight px-shadow">
                         SCORE {score.toLocaleString()} {combo > 1 ? `· ${combo}x` : ''}
                     </div>
@@ -141,7 +141,7 @@ export default function Hud() {
                 </div>
 
                 {/* Boss Health Battle Box */}
-                <div className="px-panel order-3 md:order-none basis-full md:basis-auto w-full md:w-auto md:flex-1 min-w-0 max-w-md mx-auto px-2.5 sm:px-3 py-1.5 sm:py-2">
+                <div className="px-panel order-3 md:order-none basis-full md:basis-auto w-full md:w-auto md:flex-1 min-w-0 max-w-md mx-auto px-2 sm:px-3 py-1 sm:py-2">
                     <div className="flex flex-wrap items-center justify-between gap-1 text-[9px] sm:text-xs font-black tracking-wider uppercase mb-0.5 sm:mb-1 leading-tight px-shadow">
                         <span className={bossPhase === 2 ? 'text-cyan-200' : 'text-white'}>{bossName}</span>
                         <div className="flex items-center gap-1">
@@ -208,8 +208,8 @@ export default function Hud() {
 
             {/* Center Intro / Boss KO / Victory / Player KO Overlays */}
             <div
-                className={`flex flex-1 flex-col items-center px-4 text-center ${
-                    runStatus === 'boss_choice' || runStatus === 'boss_ko'
+                className={`flex flex-1 flex-col items-center px-3 sm:px-4 text-center ${
+                    runStatus === 'boss_choice' || runStatus === 'boss_ko' || runStatus === 'intro'
                         ? 'justify-end pb-2 sm:pb-4'
                         : 'justify-center'
                 }`}
@@ -221,8 +221,8 @@ export default function Hud() {
                 )}
 
                 {runStatus === 'intro' && bannerText && (
-                    <div className="px-panel-gold px-6 py-3">
-                        <p className="text-lg sm:text-2xl font-black tracking-wider text-amber-300 uppercase px-shadow">
+                    <div className="px-panel-gold px-4 py-2 sm:px-6 sm:py-3">
+                        <p className="text-sm sm:text-2xl font-black tracking-wider text-amber-300 uppercase px-shadow">
                             * {bannerText}
                         </p>
                     </div>

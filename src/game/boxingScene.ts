@@ -588,11 +588,15 @@ export function createBoxingScene(app: Application, stage: Stage): Scene {
     const layoutArena = () => {
         const w = stage.designWidth();
         const h = stage.height;
-        const scale = Math.max(w / 480, h / 270);
+        const s = stage.scale();
+        // Cover the full viewport height on portrait mobile so there are no black bars above/below the arena
+        const fullH = Math.max(h, app.screen.height / s);
+        const centerY = (app.screen.height * 0.5 - stage.root.y) / s;
+        const scale = Math.max(w / 480, fullH / 270);
         arenaCurr.scale.set(scale);
-        arenaCurr.position.set(w / 2, h / 2);
+        arenaCurr.position.set(w / 2, centerY);
         arenaNext.scale.set(scale);
-        arenaNext.position.set(w / 2, h / 2);
+        arenaNext.position.set(w / 2, centerY);
     };
 
     const syncBossSprites = () => {
